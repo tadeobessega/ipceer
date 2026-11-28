@@ -926,6 +926,15 @@ el total no se presenta como nivel general.
   Windows si falla; (3) el backup de repos va al final, con tope de 20 minutos, y solo en la HP15;
   (4) `vigilancia.yml` (cada 3 h) abre un issue si a partir del mediodía el zip de SEPA de ayer no está
   en el release. No cambia ningún número.
+- **D-79 (28/11/2026). Intervalo de confianza al 95% del semanal de alimentos (experimental).**
+  `src/ipceer/ic.py`. El semanal de alimentos (Jevons encadenado, solo SEPA) se replica exacto desde
+  los paneles; la incertidumbre se mide remuestreando con reposición los comercios que informan a SEPA
+  dentro de cada región (bootstrap por conglomerados, 400 réplicas) y recalculando clase, región y
+  nacional con los ponderadores de la canasta. IC = variación publicada ± 1,96 errores estándar.
+  También se informa el error remuestreando productos (supone comercios independientes, da menos).
+  Primeros resultados: error estándar de 0,06 a 0,07 pp en GBA y 0,03 pp en el nacional (S44 y S45).
+  Queda en `datos.json` (clave "ic") y `resultados/ic_semanal.csv`; NO entra al hilo ni a los
+  gráficos hasta que Tadeo lo decida.
 - **D-68 (18/11/2026). Rotación sin ponderar.** Además de la parte de la canasta (ponderada) cuyos
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,
   contando cada precio igual (y cuántos son).

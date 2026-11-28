@@ -415,6 +415,11 @@ def cmd_calcular(cfg, args):
         datos["diario"] = resumen._limpio(diario.calcular(cfg))
     except Exception as e:
         log.warning("Índice diario: %s", e)
+    try:  # D-79: IC al 95% del semanal de alimentos (experimental: no se muestra todavía)
+        from . import ic
+        datos["ic"] = resumen._limpio(ic.calcular(cfg).to_dicts())
+    except Exception as e:
+        log.warning("Intervalo de confianza: %s", e)
     try:
         if sem_ind is not None and "tramo" in sem_ind.columns:
             sem_ind = sem_ind.filter(pl.col("tramo") == sem_ind["tramo"].max())

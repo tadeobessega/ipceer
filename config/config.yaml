@@ -56,6 +56,9 @@ indice:
   web:
     usar: true
     excluir_divisiones: ["01"]
+    # D-80: el relevamiento de tiendas en línea sigue en GitHub Actions; las PC con IPCEER_SCRAPEO=1
+    # relevan solo si esto está en true (desde la red del Municipio 8 tiendas cortan la conexión)
+    relevar_en_pc: false
   # D-53: servicios sin precios relevados que entran al índice publicado (solo en las clases sin
   # precios propios): tarifas reguladas y cuotas de prepagas, por devengado. El alquiler (ICL o
   # avisos) entra cuando se compare contra el INDEC.

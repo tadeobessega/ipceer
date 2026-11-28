@@ -935,6 +935,12 @@ el total no se presenta como nivel general.
   Primeros resultados: error estándar de 0,06 a 0,07 pp en GBA y 0,03 pp en el nacional (S44 y S45).
   Queda en `datos.json` (clave "ic") y `resultados/ic_semanal.csv`; NO entra al hilo ni a los
   gráficos hasta que Tadeo lo decida.
+- **D-80 (28/11/2026). Las tiendas en línea vuelven a relevarse solo en GitHub.** Prueba de D-76 en la
+  ThinkPad (red del Municipio), 27/11: 52 tiendas bien y 8 que cortan la conexión (Easy, Electrolux,
+  Liliana, Mundo del Juguete, OnCity, Pardo, SBS, Whirlpool), todas bien desde GitHub ese mismo día;
+  la corrida de las 13 h perdió la red a mitad de camino (58 tiendas en cero) y la del 28 se cortó en
+  ese paso. GitHub relevó 65 de 66 tiendas (594 mil artículos). Se apaga el relevamiento en la PC
+  (`indice.web.relevar_en_pc: false`); la PC sigue trayendo lo de GitHub. La ThinkPad queda para SEPA.
 - **D-68 (18/11/2026). Rotación sin ponderar.** Además de la parte de la canasta (ponderada) cuyos
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,
   contando cada precio igual (y cuántos son).

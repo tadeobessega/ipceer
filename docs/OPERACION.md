@@ -96,6 +96,8 @@ otros ya están haciendo el trabajo, no hace falta "pasarle la posta".
   arrancaron (267011, política del dominio): `scripts/reparar_tareas.ps1` (D-73).
 - 27/11: la ThinkPad pasa a relevar las tiendas en línea, todos los días 08:00 y 13:00
   (`scripts/nodo_scrapeo.ps1`, D-76). GitHub sigue relevando en paralelo hasta comparar.
+- 28/11: fail-safe de SEPA (D-78): subida apenas se baja, guardia de Windows cada 2 h
+  (`scripts/instalar_guardia.ps1`) y aviso de GitHub si falta el zip de ayer.
 - Pendiente: comparar varios días ThinkPad contra HP15 y GitHub (paso 3), mover scrapers de a uno
   (paso 4, segunda parte) y la memoria del cálculo (paso 5).
 

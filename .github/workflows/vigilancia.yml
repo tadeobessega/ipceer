@@ -67,7 +67,18 @@ jobs:
             gh issue list -R "$R" --state open --search "\"$titulo\" in:title" --json number -q '.[0].number' | grep -q . || \
               gh issue create -R "$R" --title "$titulo" --body "Ninguna PC sube SEPA. El portal solo guarda los últimos 7 días: cada día sin nodo activo se pierde."
           fi
-          ayer=$(date -u -d yesterday +%F)
+          # D-78: si a la tarde de hoy el zip de SEPA de ayer no está en el release, ninguna PC lo subió:
+          # issue (llega por correo). El portal lo guarda 7 días: hay tiempo, pero hay que prender una PC.
+          ayer=$(TZ=America/Argentina/Buenos_Aires date -d yesterday +%F)
+          hora=$(TZ=America/Argentina/Buenos_Aires date +%H)
+          if ! gh release view sepa-archivo -R "$R" --json assets -q '.assets[].name' | grep -qx "sepa_$ayer.zip"; then
+            echo "::warning::el release no tiene sepa_$ayer.zip"
+            if [ "$hora" -ge 12 ]; then
+              titulo="SEPA del $ayer no está en GitHub"
+              gh issue list -R "$R" --state open --search "\"$titulo\" in:title" --json number -q '.[0].number' | grep -q . || \
+                gh issue create -R "$R" --title "$titulo" --body "Ninguna PC subió sepa_$ayer.zip al release. El portal lo guarda 7 días (hasta el $(date -d "$ayer +7 days" +%F)): prender la HP15 o la ThinkPad (la guardia lo sube sola cada 2 h)."
+            fi
+          fi
           if ! gh api "repos/$R/contents/panel/diario/$ayer.parquet?ref=datos-base" >/dev/null 2>&1; then
             echo "::warning::datos-base no tiene el panel de $ayer"
           fi

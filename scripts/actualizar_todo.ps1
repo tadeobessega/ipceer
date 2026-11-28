@@ -106,6 +106,9 @@ Paso "Series del INDEC (IPC y CBA)" { Ipceer indec --forzar }
 Paso "Combustibles (Energía y Georef)" { Ipceer combustibles }
 Paso "SEPA: descarga" { Ipceer descargar }
 Paso "SEPA: procesamiento" { Ipceer procesar }
+# D-78: lo de SEPA sube a GitHub apenas se baja, antes de lo largo (tiendas en línea, cálculo): si la
+# corrida se corta después, el día ya quedó en la PC y en GitHub
+Paso "SEPA a GitHub" { & powershell -NoProfile -ExecutionPolicy Bypass -File "$Repo\scripts\subir_sepa.ps1" 2>&1 | AlLog }
 Paso "Nombres de las cadenas" { Ipceer cadenas }
 Paso "Municipios (Morón)" { Ipceer municipios }
 Paso "Otras fuentes (traídas de GitHub)" { Ipceer otras --desde-github }
@@ -130,7 +133,7 @@ Paso "Tablero" { Ipceer sitio }
 Paso "Resumen" { Ipceer estado }
 
 # 10. base histórica 2016-2018: si no está corriendo, se relanza (sigue donde quedó)
-if (-not $historico) {
+if (-not $historico -and (Get-ScheduledTask -TaskName "IPCEER historico" -ErrorAction SilentlyContinue).State -ne "Disabled") {
   try {
     schtasks /Run /TN "IPCEER historico" 2>&1 | AlLog
     Log "Base histórica 2016-2018: relanzada (tarda varias horas; dejá la PC prendida y sin suspender)."
@@ -138,10 +141,18 @@ if (-not $historico) {
 }
 
 # 11. estado para el control: archivo local, aviso en Windows y copia en GitHub (si gh está conectado)
-Paso "Backup de repos (OneDrive)" { & powershell -NoProfile -ExecutionPolicy Bypass -File "$Repo\scripts\backup_repos.ps1" 2>&1 | AlLog }
 # los pasos van por archivo (pasados por parámetro se rompían las comillas y el control no veía los errores)
 $Pasos | ConvertTo-Json | Out-File -Encoding utf8 "$Repo\resultados\ultima_corrida_pasos.json"
 Paso "Estado de la base" { & powershell -NoProfile -ExecutionPolicy Bypass -File "$Repo\scripts\control.ps1" -Subir 2>&1 | AlLog }
+# D-78: el backup de repos va al final, con tope de 20 minutos, y solo en la HP15 (o con IPCEER_BACKUP=1):
+# en la ThinkPad se colgaba y la corrida nunca llegaba a subir nada
+if (-not $env:IPCEER_NODO -or $env:IPCEER_NODO -eq "hp15" -or $env:IPCEER_BACKUP -eq "1") {
+  Paso "Backup de repos (OneDrive)" {
+    $j = Start-Job -ScriptBlock { param($r) & powershell -NoProfile -ExecutionPolicy Bypass -File "$r\scripts\backup_repos.ps1" 2>&1 } -ArgumentList $Repo
+    if (Wait-Job $j -Timeout 1200) { Receive-Job $j | AlLog; $global:LASTEXITCODE = 0 } else { Stop-Job $j; "Backup de repos: más de 20 minutos, se corta" | AlLog; $global:LASTEXITCODE = 1 }
+    Remove-Job $j -Force
+  }
+}
 $fallidos = @($Pasos.GetEnumerator() | Where-Object { $_.Value -like "con errores*" } | ForEach-Object { $_.Key })
 Cerrar $(if ($fallidos.Count) { "con errores" } else { "ok" }) $fallidos
 Remove-Item "$Repo\logs\corrida_en_curso.csv" -ErrorAction SilentlyContinue

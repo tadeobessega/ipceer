@@ -916,6 +916,16 @@ el total no se presenta como nivel general.
   lo de GitHub (`gh_`) sigue llegando y, para un mismo artículo, gana lo de la PC. El relevamiento de
   GitHub Actions se apaga recién cuando varios días seguidos den lo mismo (artículos y precios por
   tienda). Otras fuentes y telefonía se mueven después, de a una. La HP15 sigue igual, como respaldo.
+- **D-78 (28/11/2026). Fail-safe de SEPA en cada PC y en GitHub.** Diagnóstico del 27 y 28/11: las dos
+  PC quedaron sin latido; la ThinkPad bajó SEPA pero nunca lo subió, porque la subida era el último
+  paso y la corrida se colgaba antes, en el backup de repos a OneDrive. Cambios: (1) SEPA sube a GitHub
+  apenas se baja (`scripts/subir_sepa.ps1`, paso "SEPA a GitHub"), con latido mínimo; (2) tarea de
+  Windows "IPCEER guardia" cada 2 horas y al iniciar sesión (`scripts/guardia.ps1`): si no hay una
+  actualización corriendo, baja y procesa SEPA y lo sube; si la hay, sube lo que ya bajó; si la última
+  actualización completa terminó hace más de 20 h, la relanza; deja `logs/guardia.csv` y avisa en
+  Windows si falla; (3) el backup de repos va al final, con tope de 20 minutos, y solo en la HP15;
+  (4) `vigilancia.yml` (cada 3 h) abre un issue si a partir del mediodía el zip de SEPA de ayer no está
+  en el release. No cambia ningún número.
 - **D-68 (18/11/2026). Rotación sin ponderar.** Además de la parte de la canasta (ponderada) cuyos
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,
   contando cada precio igual (y cuántos son).

@@ -1,0 +1,528 @@
+<title>Radiografía de la inflación</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Concepto: informe técnico de lectura larga. Índice fijo a la izquierda, secciones con un titular que dice
+   lo que muestran los números, tablas densas y gráficos propios. Azul = INDEC, naranja = IPCEER en todo el informe. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --ink:#171a1f; --ink2:#5a616b; --ink3:#8a919b; --line:#e3e6eb; --soft:#eef0f4;
+  --c1:#257de0; --c2:#f47230; --c3:#00a082; --c4:#d99500; --c5:#d6568f; --c6:#6a4ce2;
+  --up:#d9473f; --down:#0b9c83; --mute:#c3c8d0; --chip:#e8f0fc; --chip-ink:#12467f;
+  --ff-t:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --ff-h:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101215; --surface:#171a1f; --ink:#eceef1; --ink2:#a0a7b1; --ink3:#767d88; --line:#2a2e35; --soft:#1e2228;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#9887ef;
+  --up:#eb6263; --down:#0aac8f; --mute:#3a4048; --chip:#1b2b44; --chip-ink:#a9cdf6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101215; --surface:#171a1f; --ink:#eceef1; --ink2:#a0a7b1; --ink3:#767d88; --line:#2a2e35; --soft:#1e2228;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#9887ef;
+  --up:#eb6263; --down:#0aac8f; --mute:#3a4048; --chip:#1b2b44; --chip-ink:#a9cdf6; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--ff-t);margin:0;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding-block:0 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px}
+@media (max-width:980px){.wrap{display:block}}
+nav.toc{position:sticky;top:0;align-self:start;padding-top:40px;font-size:13px;max-height:100vh;overflow:auto}
+nav.toc b{display:block;font:600 11px var(--ff-t);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);margin:18px 0 6px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:3px 0 3px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--ink);border-color:var(--ink2)}
+@media (max-width:980px){nav.toc{display:flex;gap:4px 14px;overflow-x:auto;padding:10px 0;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;border-bottom:1px solid var(--line);max-height:none;white-space:nowrap}
+ nav.toc b{display:none}nav.toc a{border:0;padding:4px 2px}}
+main{min-width:0;padding-top:40px}
+header.top{padding-bottom:26px;border-bottom:1px solid var(--line);margin-bottom:34px}
+.eyebrow{font:600 11px var(--ff-t);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+h1{font:700 clamp(30px,4.6vw,46px)/1.08 var(--ff-h);letter-spacing:-.02em;margin:8px 0 12px;text-wrap:balance}
+.lede{font-size:17px;color:var(--ink2);max-width:62ch;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font-size:12.5px;color:var(--ink3)}
+.meta i{font-style:normal;color:var(--ink2)}
+h2{font:700 clamp(24px,3vw,32px)/1.15 var(--ff-h);letter-spacing:-.015em;margin:58px 0 6px;text-wrap:balance;scroll-margin-top:60px}
+h2 small{display:block;font:600 11px var(--ff-t);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+h3{font:600 19px/1.25 var(--ff-h);margin:42px 0 4px;text-wrap:balance;scroll-margin-top:60px}
+h4{font:600 12px var(--ff-t);letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);margin:26px 0 8px}
+p{margin:.55em 0;max-width:78ch}
+p.n{font-size:13px;color:var(--ink2);max-width:90ch}
+a{color:var(--c1)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:22px 0 8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--ink2)}
+.kpi .v{font:700 30px/1.15 var(--ff-h);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi .s{font-size:12px;color:var(--ink3)}
+.kpi.a .v{color:var(--c1)}.kpi.b .v{color:var(--c2)}
+ul.hall{margin:14px 0;padding-left:18px;max-width:80ch}ul.hall li{margin:.55em 0;padding-left:2px}
+ul.hall li::marker{color:var(--ink3)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:14px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.cols>*{min-width:0}
+.chart{width:100%;min-width:0}
+.chart svg{display:block;width:100%;overflow:visible}
+.ax{fill:var(--ink2);font:11px var(--ff-t)}.axb{fill:var(--ink);font:600 11px var(--ff-t)}
+.gl{stroke:var(--line);stroke-width:1}.zl{stroke:var(--ink3);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink2);margin:2px 0 6px}
+.ct{font:600 13px var(--ff-t);margin:0 0 2px}.cs{font-size:12px;color:var(--ink3);margin:0 0 8px}
+.hit{fill:transparent}.cross{stroke:var(--ink3);stroke-width:1;opacity:0;pointer-events:none}
+.hg:hover .cross{opacity:1}.hg:hover .hl{opacity:1}.bar:hover{opacity:.82}
+.tblw{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 11px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.card td:first-child{white-space:normal}
+th{font:600 11px var(--ff-t);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);background:var(--soft);position:sticky;top:0}
+th.num,td.num{text-align:right}tr:last-child td{border-bottom:0}
+tr.hl td{background:var(--soft)}
+td .mb{display:inline-block;height:7px;border-radius:2px;vertical-align:middle;margin-left:8px;min-width:1px}
+.comp{display:flex;gap:2px;height:20px;margin:5px 0 3px}.comp>span{display:block;border-radius:2px;min-width:1px}
+.comp .ig{background:var(--mute)}.comp .su{background:var(--up)}.comp .ba{background:var(--down)}
+.crow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;font-size:13px;margin:8px 0}
+.crow .lab{color:var(--ink2)}.crow .vals{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:620px){.crow{grid-template-columns:minmax(0,1fr)}.crow .vals{white-space:normal}}
+.heat td{text-align:center;padding:5px 1px;font-size:11px;border:1px solid var(--surface);min-width:30px}
+.heat td.rl{text-align:left;white-space:nowrap;background:var(--surface);color:var(--ink2);font-size:12px;padding:5px 10px 5px 8px;min-width:0}
+.heat th{text-align:center;padding:4px 2px;font-size:10px;position:static;background:var(--surface)}
+.callout{border-left:3px solid var(--c2);background:var(--surface);border-radius:0 8px 8px 0;padding:12px 16px;margin:16px 0;font-size:14px;max-width:84ch}
+.callout.i{border-left-color:var(--c1)}
+dl.g{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:8px 20px;max-width:90ch;font-size:14px}
+dl.g dt{font-weight:600}dl.g dd{margin:0;color:var(--ink2)}
+@media (max-width:620px){dl.g{grid-template-columns:1fr}dl.g dt{margin-top:6px}}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:6px;font-size:12px;line-height:1.45;max-width:260px;opacity:0;transition:opacity .08s;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+#tip b{font-weight:600}
+footer{margin-top:70px;padding-top:20px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3);max-width:90ch}
+.err{padding:30px;color:var(--ink2)}
+@media print{nav.toc{display:none}.wrap{display:block}}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Índice">
+  <b>Informe</b><a href="#s-resumen">Resumen</a>
+  <b>INDEC</b><a href="#i-general">Nivel general</a><a href="#i-div">Divisiones</a><a href="#i-cat">Categorías</a><a href="#i-reg">Regiones</a><a href="#i-ap">Grupos y clases</a><a href="#i-prod">Precios de productos</a>
+  <b>IPCEER</b><a href="#p-pub">Lo publicado</a><a href="#p-dist">Distribución de cambios</a><a href="#p-freq">Números frecuentes</a><a href="#p-sem">Semana a semana</a><a href="#p-seg">Cadenas, regiones, clases</a><a href="#p-18">Acumulado 18 meses</a>
+  <b>Cruce</b><a href="#c-comp">INDEC contra IPCEER</a><a href="#n-notas">Notas y glosario</a>
+</nav>
+<main id="app"><p class="err">Cargando datos…</p></main>
+</div>
+<div id="tip"></div>
+
+<script>
+const EMBED = /*EMBED*/null;
+/* ------------------------------------------------------------------ utilidades */
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const ml=p=>{const [a,m]=p.split('-');return MES[+m-1]+'-'+a.slice(2)};
+const nf=(v,d=1)=>(v==null||Number.isNaN(v))?'s/d':v.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const pc=(v,d=1)=>v==null?'s/d':nf(v,d)+'%';
+const sg=(v,d=1)=>v==null?'s/d':(v>0.0000001?'+':'')+nf(v,d);
+const spc=(v,d=1)=>v==null?'s/d':sg(v,d)+'%';
+const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+const sum=a=>a.reduce((x,y)=>x+y,0), avg=a=>a.length?sum(a)/a.length:null;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const DIVC={'01':'Alimentos y bebidas','02':'Bebidas alc. y tabaco','03':'Prendas y calzado','04':'Vivienda y servicios','05':'Equipamiento del hogar','06':'Salud','07':'Transporte','08':'Comunicación','09':'Recreación y cultura','10':'Educación','11':'Restaurantes y hoteles','12':'Bienes y servicios varios'};
+const REG=['GBA','Pampeana','Noreste','Noroeste','Cuyo','Patagonia'];
+const CAT={'Núcleo':'Núcleo','Estacional':'Estacional','Regulados':'Regulados','B':'Bienes','S':'Servicios'};
+let D=null; const charts=[]; let uid=0;
+
+function ticks(lo,hi,n=5){const span=hi-lo||1,st0=span/n,mag=10**Math.floor(Math.log10(st0)),e=st0/mag;
+  const st=(e>=5?10:e>=2?5:e>=1?2:1)*mag,t=[];for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)t.push(+v.toFixed(10));return t}
+function lin(d0,d1,r0,r1){return v=>r0+(v-d0)*(r1-r0)/((d1-d0)||1)}
+function reg(fn){const id='ch'+(++uid);charts.push({id,fn});return `<div class="chart" id="${id}"></div>`}
+function legend(items){return '<div class="legend">'+items.map(i=>`<span><span class="sw" style="background:${i.color}"></span>${esc(i.name)}</span>`).join('')+'</div>'}
+function chartBox(title,sub,body,leg){return `<div class="card"><p class="ct">${title}</p>${sub?`<p class="cs">${sub}</p>`:''}${leg?legend(leg):''}${body}</div>`}
+const thin=(n,w,min=44)=>Math.max(1,Math.ceil(n*min/w));
+
+/* barras verticales agrupadas o apiladas */
+function barChart({cats,series,h=250,fmt=v=>nf(v,1),ymin,ymax,ref=[],stack=false,catLab=c=>c,tipTitle=c=>c,line=null}){
+  return w=>{const m={l:42,r:8,t:10,b:26},iw=w-m.l-m.r,ih=h-m.t-m.b,n=cats.length;
+    let vals=[];series.forEach(s=>s.vals.forEach(v=>v!=null&&vals.push(v)));
+    let lo=ymin??Math.min(0,...vals),hi=ymax??Math.max(0,...vals);
+    if(stack){const pos=cats.map((_,i)=>sum(series.map(s=>Math.max(0,s.vals[i]||0)))),neg=cats.map((_,i)=>sum(series.map(s=>Math.min(0,s.vals[i]||0))));
+      hi=ymax??Math.max(...pos);lo=ymin??Math.min(0,...neg)}
+    const tk=ticks(lo,hi,5);lo=Math.min(lo,tk[0]);hi=Math.max(hi,tk[tk.length-1]);
+    const y=lin(lo,hi,m.t+ih,m.t),x0=i=>m.l+iw*i/n,bw=iw/n,k=stack?1:series.length,gap=Math.min(6,bw*.18),sw=Math.max(1,(bw-gap*1.5)/k-(stack?0:1.5));
+    let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img">`;
+    tk.forEach(v=>{s+=`<line class="${v===0?'zl':'gl'}" x1="${m.l}" x2="${w-m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`});
+    ref.forEach(r=>{s+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.color||'var(--ink2)'}" stroke-dasharray="4 3" stroke-width="1.3"/><text class="ax" x="${w-m.r}" y="${y(r.v)-4}" text-anchor="end" style="fill:${r.color||'var(--ink2)'}">${esc(r.label)}</text>`});
+    const st=thin(n,iw,40);
+    cats.forEach((c,i)=>{
+      const tip=`<b>${esc(tipTitle(c))}</b>`+series.map(se=>`<br>${esc(se.name)}: ${fmt(se.vals[i])}`).join('');
+      s+=`<g class="hg">`;
+      let accP=0,accN=0;
+      series.forEach((se,j)=>{const v=se.vals[i];if(v==null)return;let xa,wa,ya,hh;
+        if(stack){xa=x0(i)+gap*.75;wa=bw-gap*1.5;if(v>=0){ya=y(accP+v);hh=y(accP)-y(accP+v);accP+=v}else{ya=y(accN);hh=y(accN+v)-y(accN);accN+=v}hh=Math.max(0,hh-1)}
+        else{wa=sw;xa=x0(i)+gap*.75+j*(sw+1.5);ya=v>=0?y(v):y(0);hh=Math.abs(y(v)-y(0))}
+        s+=`<rect class="bar" x="${xa}" y="${ya}" width="${wa}" height="${hh}" rx="2" fill="${se.color}" ${se.op?`opacity="${se.op}"`:''}/>`});
+      s+=`<rect class="hit" data-tip="${esc(tip)}" x="${x0(i)}" y="${m.t}" width="${bw}" height="${ih}"/></g>`;
+      if(i%st===0||i===n-1&&(n-1)%st>=st*0.75)s+=`<text class="ax" x="${x0(i)+bw/2}" y="${h-8}" text-anchor="middle">${esc(catLab(c))}</text>`});
+    if(line){let d='';line.vals.forEach((v,i)=>{if(v!=null)d+=(d?'L':'M')+(x0(i)+bw/2)+' '+y(v)});s+=`<path d="${d}" fill="none" stroke="${line.color}" stroke-width="2"/>`}
+    return s+'</svg>'}}
+
+/* líneas con cruz de lectura */
+function lineChart({cats,series,h=250,fmt=v=>nf(v,1),ymin,ymax,ref=[],catLab=c=>c,tipTitle=c=>c,endLabels=true}){
+  return w=>{const m={l:42,r:endLabels?10:10,t:10,b:26},iw=w-m.l-m.r,ih=h-m.t-m.b,n=cats.length;
+    let vals=[];series.forEach(s=>s.vals.forEach(v=>v!=null&&vals.push(v)));
+    let lo=ymin??Math.min(...vals),hi=ymax??Math.max(...vals);const pad=(hi-lo)*.06;if(ymin==null)lo-=pad;if(ymax==null)hi+=pad;
+    const tk=ticks(lo,hi,5),y=lin(lo,hi,m.t+ih,m.t),x=i=>m.l+(n>1?iw*i/(n-1):iw/2);
+    let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img">`;
+    tk.forEach(v=>{s+=`<line class="${v===0?'zl':'gl'}" x1="${m.l}" x2="${w-m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`});
+    ref.forEach(r=>{s+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.color||'var(--ink2)'}" stroke-dasharray="4 3" stroke-width="1.3"/><text class="ax" x="${m.l+4}" y="${y(r.v)-4}" style="fill:${r.color||'var(--ink2)'}">${esc(r.label)}</text>`});
+    const st=thin(n,iw,46);
+    cats.forEach((c,i)=>{if(i%st===0||i===n-1&&(n-1)%st>=st*0.75)s+=`<text class="ax" x="${x(i)}" y="${h-8}" text-anchor="middle">${esc(catLab(c))}</text>`});
+    series.forEach(se=>{let d='';se.vals.forEach((v,i)=>{if(v!=null)d+=(d&&se.vals[i-1]!=null?'L':'M')+x(i)+' '+y(v)});
+      s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" ${se.dash?`stroke-dasharray="${se.dash}"`:''} stroke-linejoin="round"/>`;
+      const li=se.vals.map((v,i)=>v!=null?i:-1).filter(i=>i>=0).pop();if(li!=null&&n<=60)s+=`<circle cx="${x(li)}" cy="${y(se.vals[li])}" r="3.5" fill="${se.color}" stroke="var(--surface)" stroke-width="2"/>`});
+    const bw=iw/Math.max(n-1,1);
+    cats.forEach((c,i)=>{const tip=`<b>${esc(tipTitle(c))}</b>`+series.map(se=>`<br>${esc(se.name)}: ${fmt(se.vals[i])}`).join('');
+      s+=`<g class="hg"><line class="cross" x1="${x(i)}" x2="${x(i)}" y1="${m.t}" y2="${m.t+ih}"/><rect class="hit" data-tip="${esc(tip)}" x="${x(i)-bw/2}" y="${m.t}" width="${bw}" height="${ih}"/></g>`});
+    return s+'</svg>'}}
+
+/* histograma: la primera serie son barras, las demás contornos */
+function histChart({series,h=240,xfmt=v=>nf(v,0),yfmt=v=>nf(v,0)+'%',xlabel='',ymax,xmin,xmax,zero=true,note}){
+  return w=>{const m={l:40,r:8,t:10,b:36},iw=w-m.l-m.r,ih=h-m.t-m.b;const aw=series[0].ancho;
+    const bs=series.flatMap(s=>s.bordes);const lo=xmin??Math.min(...bs),hi=xmax??(Math.max(...bs)+aw);
+    const pm=Math.max(...series.flatMap(s=>s.pct));const top=ymax??pm*1.08;const tk=ticks(0,top,4);
+    const x=lin(lo,hi,m.l,m.l+iw),y=lin(0,tk[tk.length-1],m.t+ih,m.t);
+    let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img">`;
+    tk.forEach(v=>{s+=`<line class="${v===0?'zl':'gl'}" x1="${m.l}" x2="${w-m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${yfmt(v)}</text>`});
+    const xt=ticks(lo,hi,Math.max(3,Math.floor(iw/70)));xt.forEach(v=>{s+=`<text class="ax" x="${x(v)}" y="${h-18}" text-anchor="middle">${xfmt(v)}</text>`});
+    if(xlabel)s+=`<text class="ax" x="${m.l+iw/2}" y="${h-3}" text-anchor="middle">${esc(xlabel)}</text>`;
+    if(zero&&lo<0&&hi>0)s+=`<line class="zl" x1="${x(0)}" x2="${x(0)}" y1="${m.t}" y2="${m.t+ih}" stroke-dasharray="2 3"/>`;
+    const s0=series[0];s0.bordes.forEach((b,i)=>{const v=s0.pct[i];const bw=Math.max(1,x(b+aw)-x(b)-1);
+      s+=`<rect class="bar" x="${x(b)+.5}" y="${y(v)}" width="${bw}" height="${Math.max(0,y(0)-y(v))}" rx="${bw>6?2:0}" fill="${s0.color}" opacity="${series.length>1?.55:.9}"/>`});
+    series.slice(1).forEach(se=>{let d='';se.bordes.forEach((b,i)=>{const v=se.pct[i];d+=(d?'L':'M')+x(b)+' '+y(v)+'L'+x(b+aw)+' '+y(v)});s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2"/>`});
+    const all=new Set(series.flatMap(se=>se.bordes));[...all].sort((a,b)=>a-b).forEach(b=>{
+      const tip=`<b>${xfmt(b)} a ${xfmt(b+aw)}</b>`+series.map(se=>{const i=se.bordes.indexOf(b);return i<0?'':`<br>${esc(se.name)}: ${nf(se.pct[i],2)}%`}).join('');
+      s+=`<rect class="hit" data-tip="${esc(tip)}" x="${x(b)}" y="${m.t}" width="${x(b+aw)-x(b)}" height="${ih}"/>`});
+    return s+'</svg>'}}
+
+function table(heads,rows,{hl=-1,cls='',left=[]}={}){const al=i=>(i&&!left.includes(i))?'num':'';return `<div class="tblw"><table class="${cls}"><thead><tr>${heads.map((h,i)=>`<th class="${al(i)}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,ri)=>`<tr class="${ri===hl?'hl':''}">${r.map((c,i)=>`<td class="${al(i)}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function comp(i,s,b){return `<div class="comp" title="igual ${nf(i)}% · sube ${nf(s)}% · baja ${nf(b)}%"><span class="ig" style="width:${i}%"></span><span class="su" style="width:${s}%"></span><span class="ba" style="width:${b}%"></span></div>`}
+const compLeg=[{name:'sin cambio',color:'var(--mute)'},{name:'sube',color:'var(--up)'},{name:'baja',color:'var(--down)'}];
+function bar(v,max,color){return `<span class="mb" style="width:${cl(v/max,0,1)*80}px;background:${color}"></span>`}
+function freqTable(list,{sufijo='%',head='Valor',dec=0,sg_=true}={}){return table([head,'Veces','Participación'],list.map(f=>[(sg_?sg(f.valor,dec):nf(f.valor,dec))+sufijo,nf(f.n,0),pc(f.pct)+bar(f.pct,40,'var(--c1)')]))}
+const lastOf=a=>a[a.length-1];
+
+/* ------------------------------------------------------------------ tooltip */
+const tip=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');
+  if(!t){tip.style.opacity=0;return}tip.innerHTML=t.getAttribute('data-tip');tip.style.opacity=1;
+  const r=tip.getBoundingClientRect();let x=e.clientX+14,yy=e.clientY+14;if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(yy+r.height>innerHeight-8)yy=e.clientY-r.height-14;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,yy)+'px'});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
+  tip.innerHTML=t.getAttribute('data-tip');tip.style.opacity=1;const r=tip.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(e.clientX,innerWidth-r.width-8))+'px';tip.style.top=Math.max(4,e.clientY-r.height-12)+'px'});
+
+/* ------------------------------------------------------------------ secciones */
+function secResumen(){
+  const I=D.indec,P=D.ipceer,G=I.general,v=G.ventanas,sr=G.serie,u=lastOf(sr),dv=I.divisiones,du=lastOf(dv.por_mes);
+  const H=P.horizonte_mes_semanas,pubN=P.publicado.semanales['Nacional|01'],ch=pubN.filter(r=>r.var!=null&&r.semana>='2026-W45'&&r.semana<='2026-W48').reduce((a,r)=>a*(1+r.var/100),1);
+  const rpv12=avg(dv.por_mes.slice(-13,-1).map(r=>r.rpv));
+  const top=dv.ultimo.slice().sort((a,b)=>b.var-a.var);
+  const ac=D.extra.acumulado,tot=ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='B'),rep=ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='REPLICA'),d01=ac.divisiones.find(t=>t.region==='Nacional'&&t.codigo==='01');
+  return `<header class="top"><div class="eyebrow">Informe de medidas de inflación · ${D.generado.split('-').reverse().join('/')}</div>
+  <h1>Radiografía de la inflación</h1>
+  <p class="lede">Cómo se distribuyen los aumentos de precios, qué valores se repiten, cuánto se dispersan y cómo se comparan con los meses anteriores, con el dato del INDEC (hasta ${ml(I.ultimo_mes)}) y con el del IPCEER (hasta el 30/11/2026).</p>
+  <div class="meta"><span><i>INDEC:</i> series de divisiones, aperturas y precios promedio, bajadas del sitio oficial</span><span><i>IPCEER:</i> ${nf(H.pares_validos,0)} pares producto-comercio de SEPA, tablero del ${P.publicado.generado.slice(0,10).split('-').reverse().join('/')}</span></div></header>
+  <section id="s-resumen"><h2><small>Resumen</small>Lo que dicen los números</h2>
+  <div class="kpis">
+   <div class="kpi a"><div class="l">INDEC, nivel general ${ml(u.mes)}</div><div class="v">${pc(u.mensual,2)}</div><div class="s">${pc(u.interanual)} interanual · promedio 12 meses ${pc(v.ult12.media,2)}</div></div>
+   <div class="kpi a"><div class="l">INDEC, dispersión entre divisiones</div><div class="v">${nf(du.desvio_ponderado,2)} pp</div><div class="s">desvío ponderado en ${ml(du.mes)} · media 12 meses previos ${nf(rpv12,2)} pp</div></div>
+   <div class="kpi b"><div class="l">IPCEER, alimentos, 4 semanas (W44 a W48)</div><div class="v">${pc((ch-1)*100,2)}</div><div class="s">semanas encadenadas, Nacional · promedio de todos los precios: ${spc(H.var_jevons,2)}</div></div>
+   <div class="kpi b"><div class="l">IPCEER, precios que no cambiaron en 28 días</div><div class="v">${pc(H.pct_igual,0)}</div><div class="s">${pc(H.pct_sube,0)} subió · ${pc(H.pct_baja,0)} bajó</div></div>
+  </div>
+  <ul class="hall">
+   <li><b>INDEC, nivel general.</b> ${ml(u.mes)} cerró en ${pc(u.mensual,2)}, ${u.mensual>v.ult12.media?'por encima':'por debajo'} del promedio de los últimos 12 meses (${pc(v.ult12.media,2)}) y ${u.mensual>v.ult6.media?'por encima':'por debajo'} del de los últimos 6 (${pc(v.ult6.media,2)}). Llevan ${G.meses_bajo_3} meses seguidos por debajo de 3% y ${G.meses_bajo_2_5} por debajo de 2,5%. No hay un valor dominante (con un decimal, ninguno se repite más de ${G.frecuentes_12m[0].n} veces en 12 meses): el intervalo de 0,5 pp más frecuente es de ${nf(v.ult12.moda.intervalo[0],1)} a ${nf(v.ult12.moda.intervalo[1],1)} (${v.ult12.moda.frecuencia} de 12 meses).</li>
+   <li><b>INDEC, por componente.</b> En ${ml(du.mes)} las 12 divisiones fueron de ${pc(Math.min(...dv.ultimo.map(r=>r.var)))} a ${pc(Math.max(...dv.ultimo.map(r=>r.var)))} (${nf(du.rango)} pp de rango). Solo ${Math.round(du.pct_sobre_general/100*12)} de 12 superaron al nivel general y la distribución tiene cola hacia arriba (asimetría ${nf(du.asimetria,2)}): ${top[0].nombre.split(',')[0].toLowerCase()} (${pc(top[0].var)}) y ${top[1].nombre.split(',')[0].toLowerCase()} (${pc(top[1].var)}) tiran del promedio.</li>
+   <li><b>INDEC, qué se repite.</b> Tomando las 12 divisiones durante 12 meses, ${dv.frecuentes_12m_pp[0].valor}% aparece en ${pc(dv.frecuentes_12m_pp[0].pct,0)} de los casos y ${dv.frecuentes_12m_pp[1].valor}% en ${pc(dv.frecuentes_12m_pp[1].pct,0)} (a enteros). En los 59 productos de precios promedio de GBA, la mediana del último mes fue ${pc(I.productos.GBA.por_mes.slice(-1)[0].mediana)} y la media ${pc(I.productos.GBA.por_mes.slice(-1)[0].media)}: la diferencia la hacen unos pocos productos con saltos grandes (verduras).</li>
+   <li><b>IPCEER, distribución.</b> En 28 días el ${pc(H.pct_igual,0)} de los pares producto-comercio no cambió de precio, ${pc(H.pct_sube,0)} subió (en promedio ${spc(H.media_suben)}, mediana ${spc(H.mediana_suben)}) y ${pc(H.pct_baja,0)} bajó (promedio ${spc(H.media_bajan)}). La mediana de todos los cambios es 0: el índice sale de una minoría que sube bastante, no de una suba pareja.</li>
+   <li><b>IPCEER, números frecuentes.</b> Entre los precios que cambian, los saltos más repetidos son ${H.frecuentes.enteros.filter(f=>f.valor>0).slice(0,3).map(f=>spc(f.valor,0)).join(', ')} (${pc(sum(H.frecuentes.enteros.filter(f=>f.valor>0).slice(0,3).map(f=>f.pct)),0)} de los que cambian). Los aumentos de ${spc(5,0)} o más son ${pc(H.pct_sube_mas_5)} de todos los precios.</li>
+   <li><b>Contra el INDEC.</b> El IPCEER mide una parte del IPC (bienes de supermercado y otras fuentes), con historia propia corta. Entre abril de 2025 y octubre de 2026 su total acumula ${pc(tot.propio)}: ${nf(rep.indec-tot.propio)} pp menos que el INDEC con la misma canasta (${pc(rep.indec)}) y parecido a todos los bienes del INDEC (${pc(tot.indec)}), que son otra canasta. En alimentos acumula ${pc(d01.propio)} contra ${pc(d01.indec)}: ${nf(d01.indec-d01.propio)} pp menos. En el mes, el IPCEER midió alimentos en torno de ${pc((ch-1)*100,1)} en noviembre (4 semanas) contra ${pc(dv.ultimo.find(r=>r.codigo==='01').var,1)} del INDEC en octubre; el INDEC publica noviembre a mediados de diciembre y entonces se podrá comparar el mismo mes.</li>
+   <li><b>Límite a tener presente.</b> El panel propio de octubre tiene 8 días (24 al 31). Por eso la comparación mensual contra octubre subestima el horizonte, y la medida principal de este informe es semana 44 a semana 48 (28 días). No hay un panel mensual propio de meses anteriores para comparar distribuciones de precios.</li>
+  </ul></section>`}
+
+function secIndecGeneral(){
+  const G=D.indec.general,sr=G.serie.filter(r=>r.mensual!=null),v=G.ventanas,u=lastOf(sr);
+  const l36=sr.slice(-24),avg12=sr.map((r,i)=>i>=11?avg(sr.slice(i-11,i+1).map(x=>x.mensual)):null).slice(-24);
+  const filas=[['Últimos 3 meses','ult3'],['Últimos 6 meses','ult6'],['Últimos 12 meses','ult12'],['12 meses previos','prev12'],['2024','ano2024'],['2025','ano2025'],['2026 (ene-oct)','ano2026'],['Desde enero de 2017','desde2017']];
+  const rows=filas.map(([t,k])=>{const x=v[k];return [t,`${ml(x.desde)} a ${ml(x.hasta)}`,pc(x.media,2),pc(x.mediana,2),nf(x.desvio,2),pc(x.min,2),pc(x.max,2),`${nf(x.moda.intervalo[0],1)} a ${nf(x.moda.intervalo[1],1)}`,pc(x.acumulada,1)]});
+  const h12=G.hist_12m,h36=G.hist_24m;
+  return `<h2 id="i-general"><small>INDEC · nivel general</small>${ml(u.mes)}: ${pc(u.mensual,2)}, en la mitad baja del último año</h2>
+  <p>La variación mensual se calcula desde el índice nacional (cuatro decimales); el INDEC la publica redondeada a un decimal (${pc(Math.round(u.mensual*10)/10,1)}). En ${ml(u.mes)} fue de ${pc(u.mensual,2)}, con ${pc(u.interanual)} interanual. Dentro de los últimos 12 meses ${nf(G.percentil_ult.vs_12m,0)}% de los meses fueron iguales o menores; contra los últimos 36, ${nf(G.percentil_ult.vs_36m,0)}%.</p>
+  <div class="cols">
+  ${chartBox('Variación mensual del nivel general (%)',`Últimos 24 meses. Línea: promedio móvil de 12 meses.`,reg(barChart({cats:l36.map(r=>r.mes),series:[{name:'Mensual',color:'var(--c1)',vals:l36.map(r=>r.mensual)}],line:{vals:avg12,color:'var(--ink)'},fmt:v=>nf(v,1),catLab:ml,tipTitle:ml,ymin:0})))}
+  ${chartBox('Distribución de las variaciones mensuales (% de los meses)','Intervalos de 0,25 pp. Barras: últimos 24 meses. Contorno: últimos 12.',reg(histChart({series:[{name:'Últimos 24 meses',color:'var(--c1)',...h36},{name:'Últimos 12 meses',color:'var(--ink)',...h12}],xfmt:v=>nf(v,2),xlabel:'variación mensual (%)',zero:false})),[{name:'Últimos 24 meses',color:'var(--c1)'},{name:'Últimos 12 meses',color:'var(--ink)'}])}
+  </div>
+  <h4>Comparación con otros períodos</h4>
+  ${table(['Período','Meses','Media','Mediana','Desvío (pp)','Mínimo','Máximo','Intervalo más frecuente (0,5 pp)','Acumulada'],rows,{hl:2})}
+  <p class="n">El intervalo más frecuente es el de 0,5 pp con más meses. En los últimos 12 meses es de ${nf(v.ult12.moda.intervalo[0],1)} a ${nf(v.ult12.moda.intervalo[1],1)} pp (${v.ult12.moda.frecuencia} de 12 meses). El desvío de los últimos 12 meses (${nf(v.ult12.desvio,2)} pp) es ${v.ult12.desvio<v.prev12.desvio?'menor':'mayor'} que el de los 12 previos (${nf(v.prev12.desvio,2)} pp): la inflación ${v.ult12.desvio<v.prev12.desvio?'es más estable':'es más variable'}. El coeficiente de variación pasó de ${nf(v.prev12.cv,2)} a ${nf(v.ult12.cv,2)}.</p>
+  <div class="cols"><div><h4>Valores más repetidos, 12 meses (redondeado a 0,1)</h4>${freqTable(G.frecuentes_12m,{head:'Variación',dec:1,sufijo:'%',sg_:false})}</div>
+  <div><h4>Valores más repetidos, 36 meses (redondeado a 0,1)</h4>${freqTable(G.frecuentes_36m.slice(0,10),{head:'Variación',dec:1,sufijo:'%',sg_:false})}</div></div>
+  <h4>Últimos 14 meses</h4>
+  ${table(['Mes','Mensual','Interanual','Acum. 3 meses','Acum. 6 meses','3 meses anualizado'],sr.slice(-14).reverse().map(r=>[ml(r.mes),pc(r.mensual,2),pc(r.interanual),pc(r.acum3),pc(r.acum6),pc(r.anualizada3)]),{hl:0})}`}
+
+function secIndecDiv(){
+  const dv=D.indec.divisiones,pm=dv.por_mes,l=pm.slice(-24),mp=dv.mapa,u=lastOf(pm),p=pm[pm.length-2];
+  const col=v=>{if(v==null)return '';const a=cl(Math.abs(v)/5,0,1)*80+4;return `background:color-mix(in srgb, var(${v>=0?'--c1':'--up'}) ${a}%, var(--surface));color:${a>52?'#fff':'var(--ink)'}`};
+  const heat=`<div class="tblw"><table class="heat"><thead><tr><th></th>${mp.meses.map(m=>`<th>${ml(m).replace('-','<br>')}</th>`).join('')}</tr></thead><tbody>${mp.codigos.map((c,ci)=>`<tr><td class="rl">${DIVC[c]}</td>${mp.valores.map((row,ri)=>`<td style="${col(row[ci])}" data-tip="${esc(`<b>${DIVC[c]}</b><br>${ml(mp.meses[ri])}: ${pc(row[ci],2)}`)}">${nf(row[ci],1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const m12=pm.slice(-13,-1),sd12=avg(m12.map(r=>r.desvio_ponderado));
+  const filas=dv.ultimo.slice().sort((a,b)=>b.var-a.var).map(r=>[DIVC[r.codigo],pc(r.var,2),pc(r.var_prev,2),nf(r.peso,1)+'%',nf(r.contribucion,2),pc(r.media12,2),(r.z!=null?sg(r.z,1):'s/d'),pc(r.ia,1)]);
+  return `<h2 id="i-div"><small>INDEC · distribución entre divisiones</small>${ml(u.mes)}: de ${pc(Math.min(...dv.ultimo.map(r=>r.var)))} a ${pc(Math.max(...dv.ultimo.map(r=>r.var)))} según la división</h2>
+  <p>Cada mes, el nivel general es un promedio de 12 divisiones con pesos muy distintos. Lo que importa para entender la inflación es cuánto se separan unas de otras. Los pesos usados son los del INDEC (base 2016) actualizados por precios relativos; con ellos la suma de contribuciones reproduce el nivel general oficial con un error medio de ${nf(D.indec.control_pesos.error_abs_medio_pp,3)} pp.</p>
+  <h4>Mapa de calor: variación mensual de cada división (%), últimos 24 meses</h4>${heat}
+  <p class="n">Azul: variación positiva (más oscuro, más alta; satura en 5%). Rojo: variación negativa.</p>
+  <h4>Medidas de dispersión entre las 12 divisiones, mes a mes</h4>
+  <div class="cols">
+  ${chartBox('Desvío ponderado entre divisiones (pp)','Mide cuánto se alejan las divisiones del promedio, ponderando por su peso. Línea punteada: promedio de los 12 meses previos.',reg(lineChart({cats:l.map(r=>r.mes),series:[{name:'Desvío ponderado',color:'var(--c1)',vals:l.map(r=>r.desvio_ponderado)},{name:'Rango intercuartil',color:'var(--c3)',vals:l.map(r=>r.iqr)}],ref:[{v:sd12,label:'media 12 meses: '+nf(sd12,2),color:'var(--ink3)'}],catLab:ml,tipTitle:ml,fmt:v=>nf(v,1),ymin:0})),[{name:'Desvío ponderado',color:'var(--c1)'},{name:'Rango intercuartil (p75 menos p25)',color:'var(--c3)'}])}
+  ${chartBox('Asimetría y rango entre divisiones','Rango = división más alta menos más baja (pp). Asimetría positiva: pocas divisiones muy altas.',reg(barChart({cats:l.map(r=>r.mes),series:[{name:'Rango (pp)',color:'var(--c1)',vals:l.map(r=>r.rango),op:.8}],catLab:ml,tipTitle:ml,fmt:v=>nf(v,1),ymin:0})))}
+  </div>
+  <h4>Distribución de las 12 divisiones: ${ml(u.mes)} contra ${ml(p.mes)} y contra el último año</h4>
+  <div class="cols">${chartBox('Cantidad de divisiones por variación mensual (% de las divisiones)','Intervalos de 0,5 pp. Barras: último mes. Contorno naranja: mes anterior. Contorno negro: 12 meses juntos.',reg(histChart({series:[{name:ml(u.mes),color:'var(--c1)',...dv.hist_ult},{name:ml(p.mes),color:'var(--c2)',...dv.hist_prev},{name:'Últimos 12 meses',color:'var(--ink)',...dv.hist_12m}],xfmt:v=>nf(v,1),xlabel:'variación mensual de la división (%)'})),[{name:ml(u.mes),color:'var(--c1)'},{name:ml(p.mes),color:'var(--c2)'},{name:'12 meses juntos',color:'var(--ink)'}])}
+  <div><h4 style="margin-top:0">Variaciones más repetidas (12 meses × 12 divisiones, a enteros)</h4>${freqTable(dv.frecuentes_12m_pp.slice(0,6),{head:'Variación'})}<p class="n">Intervalo de 0,5 pp más poblado: de ${nf(dv.moda_12m.intervalo[0],1)} a ${nf(dv.moda_12m.intervalo[1],1)} (${dv.moda_12m.frecuencia} de ${dv.moda_12m.n} observaciones). Mediana ${pc(dv.resumen_12m.mediana,2)}, media simple ${pc(dv.resumen_12m.media,2)}.</p></div></div>
+  <h4>Estadísticos del corte de divisiones, últimos 6 meses</h4>
+  ${table(['Mes','Nivel general','Media ponderada','Mediana','Desvío simple','Desvío ponderado','Rango intercuartil','Mín.','Máx.','Asimetría','% sobre el general'],pm.slice(-6).reverse().map(r=>[ml(r.mes),pc(r.general,2),pc(r.media_ponderada,2),pc(r.mediana,2),nf(r.desvio,2),nf(r.desvio_ponderado,2),nf(r.iqr,2),pc(r.min,1),pc(r.max,1),sg(r.asimetria,2),nf(r.pct_sobre_general,0)+'%']),{hl:0})}
+  <h4>Detalle por división, ${ml(u.mes)}</h4>
+  ${table(['División','Mensual','Mes anterior','Peso','Contribución (pp)','Media 12 meses','Desvíos vs. su media','Interanual'],filas)}
+  <p class="n">“Desvíos vs. su media”: cuántos desvíos estándar se aleja el último dato de la media de los 12 meses previos de la misma división. Valores de ±2 o más marcan un dato inusual para esa división.</p>`}
+
+function secIndecCat(){
+  const C=D.indec.categorias,s=C.serie,col={Núcleo:'var(--c1)',Estacional:'var(--c4)',Regulados:'var(--c5)',B:'var(--c3)',S:'var(--c6)'};
+  const v=C.ventanas,u=lastOf(s);
+  const rows=Object.keys(CAT).map(k=>[CAT[k],pc(u[k],2),pc(v[k].ult12.media,2),pc(v[k].prev12.media,2),nf(v[k].ult12.desvio,2),pc(v[k].acum12,1),pc(u[k+'_ia'],1)]);
+  return `<h2 id="i-cat"><small>INDEC · categorías</small>Estacionales y regulados se separan del núcleo</h2>
+  <p>El INDEC divide el índice en núcleo (el grueso de los precios sin estacionalidad ni regulación), estacionales (frutas, verduras, ropa exterior, turismo) y regulados (tarifas, combustibles, prepagas, educación, transporte público), y por separado en bienes y servicios. En ${ml(u.mes)}, núcleo ${pc(u.Núcleo,2)}, estacionales ${pc(u.Estacional,2)} y regulados ${pc(u.Regulados,2)}; bienes ${pc(u.B,2)} y servicios ${pc(u.S,2)}.</p>
+  <div class="cols">
+  ${chartBox('Núcleo, estacionales y regulados (% mensual)','Últimos 24 meses.',reg(lineChart({cats:s.map(r=>r.mes),series:['Núcleo','Estacional','Regulados'].map(k=>({name:CAT[k],color:col[k],vals:s.map(r=>r[k])})),catLab:ml,tipTitle:ml,fmt:v=>nf(v,1)})),['Núcleo','Estacional','Regulados'].map(k=>({name:CAT[k],color:col[k]})))}
+  ${chartBox('Bienes y servicios (% mensual)','Últimos 24 meses.',reg(lineChart({cats:s.map(r=>r.mes),series:['B','S'].map(k=>({name:CAT[k],color:col[k],vals:s.map(r=>r[k])})),catLab:ml,tipTitle:ml,fmt:v=>nf(v,1)})),['B','S'].map(k=>({name:CAT[k],color:col[k]})))}
+  </div>
+  ${table(['Categoría',ml(u.mes),'Media 12 meses','Media 12 previos','Desvío 12 meses (pp)','Acumulada 12 meses','Interanual'],rows)}
+  <p class="n">Los estacionales son los más volátiles (desvío de ${nf(v.Estacional.ult12.desvio,1)} pp contra ${nf(v.Núcleo.ult12.desvio,2)} del núcleo). Los regulados acumulan ${pc(v.Regulados.acum12,0)} en 12 meses contra ${pc(v.Núcleo.acum12,0)} del núcleo.</p>`}
+
+function secIndecReg(){
+  const R=D.indec.regiones,d=R.dispersion.slice(-24),u=lastOf(R.dispersion),ul=lastOf(R.ultimos),prev12=R.dispersion.slice(-13,-1);
+  const colr={GBA:'var(--c1)',Pampeana:'var(--c2)',Noreste:'var(--c3)',Noroeste:'var(--c4)',Cuyo:'var(--c5)',Patagonia:'var(--c6)'};
+  const rows=REG.concat(['Nacional']).map(r=>[r,pc(ul[r],2),pc(avg(R.ultimos.slice(-12).map(x=>x[r])),2),pc(R.acum12[r],1),pc(R.ultimo_ia[r],1)]);
+  const dd=R.por_division.slice().sort((a,b)=>b.desvio_ult-a.desvio_ult);
+  return `<h2 id="i-reg"><small>INDEC · regiones</small>Dispersión entre las seis regiones</h2>
+  <p>En ${ml(u.mes)} el nivel general fue de ${pc(u.min,1)} (${u.reg_min}) a ${pc(u.max,1)} (${u.reg_max}): ${nf(u.rango,2)} pp de diferencia entre la región más baja y la más alta, con un desvío entre regiones de ${nf(u.desvio,2)} pp. El promedio de los 12 meses previos es de ${nf(avg(prev12.map(r=>r.rango)),2)} pp de rango y ${nf(avg(prev12.map(r=>r.desvio)),2)} pp de desvío.</p>
+  <div class="cols">
+  ${chartBox('Rango entre regiones (pp)','Región más alta menos más baja del nivel general, últimos 24 meses.',reg(barChart({cats:d.map(r=>r.mes),series:[{name:'Rango',color:'var(--c1)',vals:d.map(r=>r.rango),op:.85}],catLab:ml,tipTitle:ml,fmt:v=>nf(v,1),ymin:0})))}
+  ${chartBox('Variación mensual por región (%)','Últimos 12 meses.',reg(lineChart({cats:R.ultimos.slice(-12).map(r=>r.mes),series:REG.map(r=>({name:r,color:colr[r],vals:R.ultimos.slice(-12).map(x=>x[r])})),catLab:ml,tipTitle:ml,fmt:v=>nf(v,1)})),REG.map(r=>({name:r,color:colr[r]})))}
+  </div>
+  ${table(['Región',ml(u.mes),'Media 12 meses','Acumulada 12 meses','Interanual'],rows,{hl:6})}
+  <h4>Dispersión entre regiones por división, ${ml(u.mes)}</h4>
+  ${table(['División','Desvío entre regiones (pp)','Media 12 previos','Región más alta','Región más baja'],dd.map(r=>[DIVC[r.codigo],nf(r.desvio_ult,2),nf(r.desvio_prom12,2),`${r.reg_max} (${pc(r.max_ult,1)})`,`${r.reg_min} (${pc(r.min_ult,1)})`]))}`}
+
+function secIndecAp(){
+  const A=D.indec.aperturas,pm=A.por_mes,u=lastOf(pm),p=pm[pm.length-2],top=A.ultimo;
+  return `<h2 id="i-ap"><small>INDEC · grupos por región</small>Más de cien aumentos distintos cada mes</h2>
+  <p>El INDEC publica ${u.n} series de grupos por región (${Math.round(u.n/6)} grupos en las 6 regiones) más las clases de alimentos. Tomándolas juntas se ve la forma real de la distribución: en ${ml(u.mes)} la mediana fue ${pc(u.mediana,2)}, el desvío ${nf(u.desvio,2)} pp y ${nf(u.pct_sobre_3,0)}% de las series superó 3% (en ${ml(p.mes)}: ${nf(p.pct_sobre_3,0)}%). Cayeron ${nf(u.pct_baja,0)}% de las series.</p>
+  <div class="cols">
+  ${chartBox('Distribución de las series de grupos (% de las series)','Intervalos de 0,5 pp. Barras: último mes. Contorno naranja: mes anterior. Contorno negro: 12 meses.',reg(histChart({series:[{name:ml(u.mes),color:'var(--c1)',...A.hist_ult},{name:ml(p.mes),color:'var(--c2)',...A.hist_prev},{name:'12 meses',color:'var(--ink)',...A.hist_12m}],xfmt:v=>nf(v,1),xlabel:'variación mensual (%)'})),[{name:ml(u.mes),color:'var(--c1)'},{name:ml(p.mes),color:'var(--c2)'},{name:'12 meses',color:'var(--ink)'}])}
+  ${chartBox('Dispersión de las series de grupos (pp)','Desvío y rango intercuartil, últimos 25 meses.',reg(lineChart({cats:pm.map(r=>r.mes),series:[{name:'Desvío',color:'var(--c1)',vals:pm.map(r=>r.desvio)},{name:'Rango intercuartil',color:'var(--c3)',vals:pm.map(r=>r.iqr)}],catLab:ml,tipTitle:ml,fmt:v=>nf(v,1),ymin:0})),[{name:'Desvío',color:'var(--c1)'},{name:'Rango intercuartil',color:'var(--c3)'}])}
+  </div>
+  <div class="cols"><div><h4>Grupos con mayor aumento, ${ml(u.mes)} (media de regiones)</h4>${table(['Grupo','Media','Mínimo','Máximo','Mes anterior'],top.slice(0,8).map(r=>[r.nombre.replace(/\s+/g,' '),pc(r.media,1),pc(r.min,1),pc(r.max,1),pc(r.prev,1)]))}</div>
+  <div><h4>Grupos con menor aumento</h4>${table(['Grupo','Media','Mínimo','Máximo','Mes anterior'],top.slice(-8).reverse().map(r=>[r.nombre.replace(/\s+/g,' '),pc(r.media,1),pc(r.min,1),pc(r.max,1),pc(r.prev,1)]))}</div></div>
+  <h4>Números más frecuentes entre las series de grupos (a enteros)</h4>
+  <div class="cols"><div><p class="n" style="margin-top:0">Últimos 12 meses</p>${freqTable(A.frecuentes_12m.slice(0,6),{head:'Variación'})}</div><div><p class="n" style="margin-top:0">${ml(u.mes)}</p>${freqTable(A.frecuentes_ult.slice(0,6),{head:'Variación'})}</div></div>`}
+
+function secIndecProd(){
+  const PR=D.indec.productos.GBA,pm=PR.por_mes,u=lastOf(pm),p=pm[pm.length-2],l=pm.slice(-24),t=PR.tabla_ult;
+  const ia=PR.interanual;
+  return `<h2 id="i-prod"><small>INDEC · precios de productos</small>${ml(u.mes)}: ${nf(u.pct_sube,0)}% de los productos subió, mediana ${pc(u.mediana,1)}</h2>
+  <p>El INDEC publica el precio promedio de ${PR.n_productos} productos de alimentos, bebidas y limpieza en GBA. Es lo más parecido a una distribución de aumentos de producto que ofrece el organismo. No es la muestra fija del IPC: es un promedio por variedad, y los cambios de envase, la calidad y la estacionalidad pesan (en ${ml(u.mes)} el máximo fue ${spc(u.max,0)} y el mínimo ${spc(u.min,0)}). Por eso la mediana (${pc(u.mediana,2)}) es mejor resumen que la media (${pc(u.media,2)}).</p>
+  <div class="cols">
+  ${chartBox('Productos que suben, bajan o no cambian (%)','Cambio mayor a ±0,5% entre meses. Últimos 24 meses.',reg(barChart({cats:l.map(r=>r.mes),stack:true,series:[{name:'Sube',color:'var(--up)',vals:l.map(r=>r.pct_sube)},{name:'Sin cambio',color:'var(--mute)',vals:l.map(r=>r.pct_quieto)},{name:'Baja',color:'var(--down)',vals:l.map(r=>r.pct_baja)}],catLab:ml,tipTitle:ml,fmt:v=>nf(v,0)+'%',ymax:100})),[{name:'Sube',color:'var(--up)'},{name:'Sin cambio',color:'var(--mute)'},{name:'Baja',color:'var(--down)'}])}
+  ${chartBox('Mediana, media y desvío de los cambios (%)','Últimos 24 meses. La media se separa de la mediana cuando hay saltos grandes.',reg(lineChart({cats:l.map(r=>r.mes),series:[{name:'Mediana',color:'var(--c1)',vals:l.map(r=>r.mediana)},{name:'Media',color:'var(--c2)',vals:l.map(r=>r.media)},{name:'Rango intercuartil',color:'var(--c3)',vals:l.map(r=>r.iqr),dash:'4 3'}],catLab:ml,tipTitle:ml,fmt:v=>nf(v,1)})),[{name:'Mediana',color:'var(--c1)'},{name:'Media',color:'var(--c2)'},{name:'Rango intercuartil',color:'var(--c3)'}])}
+  </div>
+  <div class="cols">${chartBox('Distribución de los cambios de precio (% de los productos)','Intervalos de 1 pp. Barras: último mes. Contorno naranja: mes anterior. Contorno negro: 12 meses.',reg(histChart({series:[{name:ml(u.mes),color:'var(--c1)',...PR.hist_ult},{name:ml(p.mes),color:'var(--c2)',...PR.hist_prev},{name:'12 meses',color:'var(--ink)',...PR.hist_12m}],xfmt:v=>nf(v,0),xlabel:'variación mensual del precio promedio (%)'})),[{name:ml(u.mes),color:'var(--c1)'},{name:ml(p.mes),color:'var(--c2)'},{name:'12 meses',color:'var(--ink)'}])}
+  <div><h4 style="margin-top:0">Variaciones más repetidas, 12 meses (a enteros)</h4>${freqTable(PR.frecuentes_12m_pp.slice(0,8),{head:'Variación'})}</div></div>
+  ${table(['Mes','Mediana','Media','Desvío','Rango intercuartil','Suben','Sin cambio','Bajan','Media de los que suben','Media de los que bajan'],pm.slice(-8).reverse().map(r=>[ml(r.mes),pc(r.mediana,2),pc(r.media,2),nf(r.desvio,1),nf(r.iqr,2),nf(r.pct_sube,0)+'%',nf(r.pct_quieto,0)+'%',nf(r.pct_baja,0)+'%',spc(r.media_suben,1),spc(r.media_bajan,1)]),{hl:0})}
+  <div class="cols"><div><h4>Mayores aumentos en ${ml(u.mes)}</h4>${table(['Producto','Unidad','Precio','Mensual','Interanual'],t.slice(0,8).map(r=>[r.producto,r.unidad,'$ '+nf(r.precio,0),spc(r.var,1),spc(r.ia,0)]))}</div>
+  <div><h4>Mayores bajas en ${ml(u.mes)}</h4>${table(['Producto','Unidad','Precio','Mensual','Interanual'],t.slice(-8).reverse().map(r=>[r.producto,r.unidad,'$ '+nf(r.precio,0),spc(r.var,1),spc(r.ia,0)]))}</div></div>
+  <p class="n">En 12 meses (${ml(PR.meses_cols[1])} contra el mismo mes del año anterior) la mediana de los productos subió ${pc(ia.resumen.mediana,1)} con un intervalo central (p25 a p75) de ${pc(ia.resumen.p25,0)} a ${pc(ia.resumen.p75,0)}, mientras que el nivel general nacional subió ${pc(ia.headline_ia,1)}. Hay productos casi estancados y otros con aumentos de 50% o más.</p>`}
+
+function secIpceerPub(){
+  const P=D.ipceer,pub=P.publicado,sN=pub.semanales['Nacional|01'].filter(r=>r.var!=null),sG=pub.semanales['GBA|01'].filter(r=>r.var!=null),aw=pub.alimentos_web.mensual,ic=pub.ic.filter(r=>r.region==='Nacional');
+  const cats=sN.map(r=>r.semana),totS=pub.semanales['Nacional|TOTAL'];
+  const prom=(arr)=>nf((arr.filter(r=>r.semana>='2026-W45'&&r.semana<='2026-W48').reduce((a,r)=>a*(1+r.var/100),1)-1)*100,2);
+  const rot=pub.rotacion.filter(r=>r.region==='Nacional'&&r.codigo==='TOTAL');
+  return `<h2 id="p-pub"><small>IPCEER · lo que publica el tablero</small>Alimentos: entre ${nf(Math.min(...sN.filter(r=>r.semana<='2026-W48').map(r=>r.var)),2)}% y ${nf(Math.max(...sN.filter(r=>r.semana<='2026-W48').map(r=>r.var)),2)}% por semana en noviembre</h2>
+  <p>El IPCEER mide la inflación semanal de alimentos y bebidas con precios de SEPA (supermercados de todo el país) y la agrega con los pesos del INDEC. La variación de cada semana se calcula contra la anterior. La semana 49 tiene solo un día (30/11) y se muestra aparte. Encadenando las cuatro semanas completas de noviembre (W45 a W48), alimentos Nacional suma ${prom(sN)}% y alimentos GBA ${prom(sG)}%.</p>
+  <div class="cols">
+  ${chartBox('Inflación semanal de alimentos (%)','Semanas ISO. W49: un día (30/11), parcial.',reg(barChart({cats,series:[{name:'Nacional',color:'var(--c2)',vals:sN.map(r=>r.var)},{name:'GBA',color:'var(--c3)',vals:cats.map(c=>(sG.find(r=>r.semana===c)||{}).var??null)}],catLab:c=>c.slice(5),tipTitle:c=>c,fmt:v=>nf(v,2)})),[{name:'Nacional',color:'var(--c2)'},{name:'GBA',color:'var(--c3)'}])}
+  <div class="card"><p class="ct">Incertidumbre del semanal de alimentos Nacional</p><p class="cs">Intervalo al 95% por remuestreo de comercios (método experimental, D-79).</p>
+  ${table(['Semana','Variación','IC 95% inferior','IC 95% superior','Error estándar','Comercios'],ic.map(r=>[r.semana.slice(5),pc(r.var_pct,2),pc(r.ic95_inf,2),pc(r.ic95_sup,2),nf(r.ee_cadenas,3)+' pp',r.n_comercios]))}
+  <p class="n">El error estándar es de ${nf(Math.min(...ic.map(r=>r.ee_cadenas)),2)} a ${nf(Math.max(...ic.map(r=>r.ee_cadenas)),2)} pp por semana: la mayor parte de la dispersión entre semanas (de ${nf(Math.min(...sN.map(r=>r.var)),2)}% a ${nf(Math.max(...sN.map(r=>r.var)),2)}%) es movimiento real de precios y no ruido de muestra.</p></div>
+  </div>
+  <h4>Cifras publicadas del IPCEER</h4>
+  ${table(['Medida','Nacional','GBA','Nota'],[
+   ['Alimentos, semana 48',pc(sN.find(r=>r.semana==='2026-W48').var,2),pc((sG.find(r=>r.semana==='2026-W48')||{}).var,2),'Semana 23 a 29 de noviembre'],
+   ['Alimentos, promedio de 4 semanas mensualizado',pc(sN.find(r=>r.semana==='2026-W48').prom4_mensualizada,2),pc((sG.find(r=>r.semana==='2026-W48')||{}).prom4_mensualizada,2),'Media geométrica de 4 semanas llevada a 30,44 días'],
+   ['Alimentos, noviembre (con tiendas en línea)',pc((aw.find(r=>r.region==='Nacional')||{}).con_web,2),pc((aw.find(r=>r.region==='GBA')||{}).con_web,2),'Promedio mensual contra la base corta de octubre (D-81): subestima'],
+   ['Nivel general IPCEER, semana 48',pc(totS.find(r=>r.semana==='2026-W48').var,2),'s/d','Incluye lo relevado y estimado; arranca en W47']])}
+  <h4>Rotación semanal de precios, total relevado (Nacional)</h4>
+  ${table(['Semana','Cambió','Subió','Bajó','Suba promedio','Baja promedio','Pares'],rot.map(r=>[r.semana.slice(5),pc(r.cambia,1),pc(r.sube,1),pc(r.baja,1),spc(r.tam_sube,1),spc(r.tam_baja,1),nf(r.n,0)]))}
+  <p class="n">Estas cifras ponderan por la canasta; por eso difieren de los porcentajes de pares sin ponderar de las secciones siguientes. La semana 49 es de un día.</p>`}
+
+function secIpceerDist(){
+  const P=D.ipceer,H=P.horizonte_mes_semanas,A=P.intramensual_1_a_30,B=P.nov_vs_oct8;
+  const ch=(P.publicado.semanales['Nacional|01'].filter(r=>r.var!=null&&r.semana>='2026-W45'&&r.semana<='2026-W48').reduce((a,r)=>a*(1+r.var/100),1)-1)*100;
+  const fila=(t,d,x,h)=>[t,d,nf(x.pares_validos,0),pc(x.pct_igual,1),pc(x.pct_sube,1),pc(x.pct_baja,1),spc(x.media_suben,2),spc(x.mediana_suben,2),spc(x.media_bajan,2),spc(x.var_jevons,2),pc(x.pct_sube_mas_5,1)];
+  const di=H.dist,dc=H.dist_cambian;
+  return `<h2 id="p-dist"><small>IPCEER · distribución de los cambios de precio</small>Dos de cada tres precios no se movieron en 28 días</h2>
+  <p>El panel de SEPA trae el precio de cada producto en cada comercio (${nf(H.pares_validos,0)} pares comparables entre la semana 44 y la 48). Para cada par se mide el cambio porcentual del precio de lista, usando el promedio geométrico de la semana. Esa es la distribución sobre la que se arma el índice: la variación del índice es el promedio de estos cambios, no un aumento que ocurra en cada precio.</p>
+  <div class="card"><p class="ct">Qué pasó con los precios entre la semana 44 y la 48 (28 días)</p>${legend(compLeg)}${comp(H.pct_igual,H.pct_sube,H.pct_baja)}
+  <div style="display:flex;flex-wrap:wrap;gap:4px 24px;font-size:13px;color:var(--ink2)"><span>${pc(H.pct_igual,1)} sin cambio (menos de ±0,05%)</span><span>${pc(H.pct_sube,1)} subió: promedio ${spc(H.media_suben,2)}, mediana ${spc(H.mediana_suben,2)}</span><span>${pc(H.pct_baja,1)} bajó: promedio ${spc(H.media_bajan,2)}, mediana ${spc(H.mediana_baja??H.mediana_bajan,2)}</span></div></div>
+  <div class="cols">
+  ${chartBox('Distribución de los precios que cambiaron (% de los que cambian)','Intervalos de 1 pp, semana 44 a semana 48. Los extremos (menos de −20% y más de +30%) están acumulados en las puntas.',reg(histChart({series:[{name:'Precios que cambiaron',color:'var(--c2)',...H.hist_cambian}],xfmt:v=>nf(v,0)+'%',xlabel:'cambio de precio en 28 días',yfmt:v=>nf(v,0)+'%'})))}
+  <div class="card"><p class="ct">Medidas de forma</p><p class="cs">Todos los pares, y solo los que cambiaron.</p>
+  ${table(['Medida','Todos los pares','Solo los que cambiaron'],[['Pares',nf(di.n,0),nf(dc.n,0)],['Media',spc(di.media,2),spc(dc.media,2)],['Mediana',spc(di.mediana,2),spc(dc.mediana,2)],['Media podada (10% de cada punta)',spc(di.media_podada_10,2),spc(dc.media_podada_10,2)],['Desvío estándar (pp)',nf(di.desvio,2),nf(dc.desvio,2)],['Rango intercuartil (pp)',nf(di.iqr,2),nf(dc.iqr,2)],['Desvío absoluto mediano (pp)',nf(di.mad,2),nf(dc.mad,2)],['Percentil 5',spc(di.p5,2),spc(dc.p5,2)],['Percentil 95',spc(di.p95,2),spc(dc.p95,2)],['Asimetría',nf(di.asimetria,1),nf(dc.asimetria,1)],['Curtosis en exceso',nf(di.curtosis_exceso,0),nf(dc.curtosis_exceso,0)]])}</div>
+  </div>
+  <p>La distribución tiene colas muy pesadas: la curtosis en exceso es de ${nf(di.curtosis_exceso,0)} y la asimetría de ${nf(di.asimetria,1)}, es decir que pocos precios con saltos grandes (y alguna promoción) pesan mucho sobre el promedio. Por eso la media (${spc(di.media,2)}) es mayor que la media podada (${spc(di.media_podada_10,2)}), y la mediana de todos los cambios es 0. Entre los que cambian, la mitad se mueve menos de ${spc(dc.mediana,1)} y el intervalo central (p25 a p75) va de ${spc(dc.p25,1)} a ${spc(dc.p75,1)}.</p>
+  <h4>Tres formas de medir un “mes” con el panel propio</h4>
+  ${table(['Medida','Horizonte','Pares','Sin cambio','Suben','Bajan','Suba prom.','Suba mediana','Baja prom.','Promedio de cambios','≥ +5%'],[
+   fila('Semana 44 a semana 48 (principal)','28 días',H),
+   fila('1/11 a 30/11, punto a punto','29 días',A),
+   fila('Promedio de noviembre contra 8 días de octubre','≈ 18 días',B)],{hl:0})}
+  <p class="n">La tercera medida es la que corresponde al “mes de noviembre” del panel mensual: su base (octubre) tiene solo 8 de 31 días, así que compara con el nivel de fines de octubre y mide menos de un mes de inflación (D-81 de la metodología). Con precio efectivo en lugar de lista, la medida de 28 días da lo mismo que punto a punto: ${spc(P.intramensual_efectivo.var_jevons,2)} contra ${spc(A.var_jevons,2)}.</p>
+  <div class="callout i"><b>Cómo se conecta con el índice.</b> El promedio geométrico de todos los cambios, ${spc(H.var_jevons,2)} en 28 días, es la variación “plana” del panel. Ponderando las clases de alimentos con los pesos del INDEC da ${spc(H.alimentos_ponderado_indec,2)}, y el IPCEER publica ${spc(ch,2)} encadenando las semanas con su método propio (variedades y artículos populares). Las tres medidas difieren como máximo ${nf(Math.max(H.var_jevons,H.alimentos_ponderado_indec,ch)-Math.min(H.var_jevons,H.alimentos_ponderado_indec,ch),2)} pp.</div>`}
+
+function secIpceerFreq(){
+  const P=D.ipceer,H=P.horizonte_mes_semanas,F=H.frecuentes,A=P.intramensual_1_a_30;
+  const pos=F.enteros.filter(f=>f.valor>0).slice(0,8),neg=F.enteros.filter(f=>f.valor<0).slice(0,5);
+  const ordenados=F.enteros.slice().sort((a,b)=>a.valor-b.valor);
+  return `<h2 id="p-freq"><small>IPCEER · números frecuentes</small>El aumento más repetido es chico: de +1% a +3%</h2>
+  <p>Entre los precios que cambian en 28 días, los saltos se concentran en valores bajos. Redondeando a enteros, ${F.enteros.filter(f=>f.valor>0).slice(0,3).map(f=>spc(f.valor,0)).join(', ')} son los tres aumentos más repetidos y reúnen ${pc(sum(F.enteros.filter(f=>f.valor>0).slice(0,3).map(f=>f.pct)),0)} de los precios que cambiaron. Un ${pc(F.enteros.find(f=>f.valor===0).pct,1)} de los que cambian lo hace por menos de ±0,5% (ajustes mínimos que la tabla no muestra) y hay además un ${pc(F.cero,1)} de pares con cambio nulo.</p>
+  <div class="cols"><div><h4 style="margin-top:0">Aumentos más repetidos (a enteros, entre los que cambian)</h4>${freqTable(pos,{head:'Cambio'})}</div>
+  <div><h4 style="margin-top:0">Bajas más repetidas</h4>${freqTable(neg,{head:'Cambio'})}<p class="n">La baja más común es de −1%: sobre todo promociones y ajustes menores. Las bajas de 5% o más son ${pc(H.pct_baja_mas_5,1)} de todos los precios.</p></div></div>
+  <h4>Participación de cada tramo de cambio en el total de precios (28 días)</h4>
+  ${(()=>{const tr=[['Baja de 5% o más',H.pct_baja_mas_5],['Baja menor a 5%',H.pct_baja-H.pct_baja_mas_5],['Sin cambio',H.pct_igual],['Suba menor a 5%',H.pct_sube-H.pct_sube_mas_5],['Suba de 5% a 10%',H.pct_sube_mas_5-H.pct_sube_mas_10],['Suba de 10% o más',H.pct_sube_mas_10]];
+   return tr.map(([t,v])=>`<div class="crow"><span class="lab">${t}</span><div class="comp"><span class="${t.startsWith('Baja')?'ba':t==='Sin cambio'?'ig':'su'}" style="width:${v/70*100}%"></span></div><span class="vals">${pc(v,1)}</span></div>`).join('')})()}
+  <div class="cols"><div><h4>Con la misma medida punto a punto (1/11 a 30/11)</h4>${freqTable(A.frecuentes.enteros.filter(f=>f.valor>0).slice(0,6),{head:'Cambio'})}</div>
+  <div><h4>En medios puntos (28 días, entre los que cambian)</h4>${freqTable(F.medios.slice(0,7),{head:'Cambio',dec:1})}</div></div>
+  <p class="n">Las frecuencias son sobre el total de pares que cambiaron (no sobre todos los pares). Los valores se redondean al entero (o al medio punto) más cercano.</p>`}
+
+function secIpceerSem(){
+  const P=D.ipceer,S=P.semanales.serie,w25=P.semana_2025_w17_w18,par=P.semana_parcial,pubN=P.publicado.semanales['Nacional|01'];
+  const cats=S.map(s=>s.hasta);
+  const hc=P.semanales.hist_cambian;
+  const d=P.diario;
+  return `<h2 id="p-sem"><small>IPCEER · semana a semana</small>Entre ${nf(Math.min(...S.slice(1).map(s=>100-s.pct_igual)),0)}% y ${nf(Math.max(...S.slice(1).map(s=>100-s.pct_igual)),0)}% de los precios cambia cada semana</h2>
+  <p>La misma comparación par a par, semana contra semana. En las cuatro semanas de noviembre (W45 a W48) el porcentaje de precios que cambia está entre ${nf(Math.min(...S.slice(1).map(s=>100-s.pct_igual)),0)}% y ${nf(Math.max(...S.slice(1).map(s=>100-s.pct_igual)),0)}%, y el de los que suben, entre ${nf(Math.min(...S.slice(1).map(s=>s.pct_sube)),0)}% y ${nf(Math.max(...S.slice(1).map(s=>s.pct_sube)),0)}%. La semana del 2/11 al 8/11 fue la de más movimiento, coincidiendo con el cambio de mes.</p>
+  <div class="cols">
+  ${chartBox('Precios que suben, bajan o no cambian, semana contra semana (%)','Cada columna compara con la semana anterior.',reg(barChart({cats,stack:true,series:[{name:'Sube',color:'var(--up)',vals:S.map(s=>s.pct_sube)},{name:'Baja',color:'var(--down)',vals:S.map(s=>s.pct_baja)}],catLab:c=>c.slice(5),tipTitle:c=>'Semana '+c.slice(5)+' contra la anterior',fmt:v=>nf(v,0)+'%',ymin:0})),[{name:'Sube',color:'var(--up)'},{name:'Baja',color:'var(--down)'}])}
+  ${chartBox('Dispersión de los cambios semanales','Cuánto se separan unos de otros los precios que cambian en la semana (pp).',reg(lineChart({cats,series:[{name:'Desvío de los que cambian (pp)',color:'var(--c2)',vals:S.map(s=>s.desvio_cambian)},{name:'Rango intercuartil de los que cambian (pp)',color:'var(--c3)',vals:S.map(s=>s.dist_cambian_iqr)}],catLab:c=>c.slice(5),tipTitle:c=>'Semana '+c.slice(5),fmt:v=>nf(v,1),ymin:0})),[{name:'Desvío (pp)',color:'var(--c2)'},{name:'Rango intercuartil (pp)',color:'var(--c3)'}])}
+  </div>
+  ${table(['Semana','Pares','Sin cambio','Suben','Bajan','Suba prom.','Baja prom.','Mediana de los que suben','Promedio de cambios','Desvío (que cambian)','p5','p95'],S.map(s=>[s.hasta.slice(5),nf(s.pares_validos,0),pc(s.pct_igual,1),pc(s.pct_sube,1),pc(s.pct_baja,1),spc(s.media_suben,2),spc(s.media_bajan,2),spc(s.mediana_suben,2),spc(s.var_jevons,2),nf(s.desvio_cambian,1),spc(s.p5,1),spc(s.p95,1)])
+    .concat(par?[[par.semana.slice(5)+' (1 día)',nf(par.pares_validos,0),pc(par.pct_igual,1),pc(par.pct_sube,1),pc(par.pct_baja,1),'','','',spc(par.var_jevons,2),'','','']]:[])
+    .concat([['2025-W18 (contra W17)',nf(w25.pares_validos,0),pc(w25.pct_igual,1),pc(w25.pct_sube,1),pc(w25.pct_baja,1),spc(w25.media_suben,2),spc(w25.media_bajan,2),spc(w25.mediana_suben,2),spc(w25.var_jevons,2),nf(w25.dist_cambian.desvio,1),spc(w25.dist.p5,1),spc(w25.dist.p95,1)]]))}
+  <p class="n">La fila de 2025 es la única semana de antes disponible en el panel (semana 18, del 28/4 al 4/5/2025). Estaba en un contexto de inflación de alimentos de ~0,5% semanal y, con 25 comercios, el ${pc(100-w25.pct_igual,0)} de los precios cambió contra ${pc(100-S[S.length-1].pct_igual,0)} en la semana 48 de 2026. La semana parcial (W49) compara solo el 30/11 contra W48: no es comparable.</p>
+  <h4>Forma de la distribución semanal (precios que cambian)</h4>
+  <div class="cols">${chartBox('Distribución semanal de los cambios (% de los que cambian)','Intervalos de 1 pp. Barras: semana 45. Contornos: semanas 47 y 48.',reg(histChart({series:[{name:'W45',color:'var(--c2)',...hc['2026-W45']},{name:'W47',color:'var(--c1)',...hc['2026-W47']},{name:'W48',color:'var(--ink)',...hc['2026-W48']}],xfmt:v=>nf(v,0)+'%',xlabel:'cambio de precio en la semana',xmin:-15,xmax:20})),[{name:'W45',color:'var(--c2)'},{name:'W47',color:'var(--c1)'},{name:'W48',color:'var(--ink)'}])}
+  ${chartBox('Precios que cambian cada día (%)','Comparación de cada día con el día anterior, noviembre. Ver el pico entre semana.',reg(barChart({cats:d.map(r=>r.fecha),stack:true,series:[{name:'Sube',color:'var(--up)',vals:d.map(r=>r.pct_sube)},{name:'Baja',color:'var(--down)',vals:d.map(r=>r.pct_baja)}],catLab:c=>c.slice(8),tipTitle:c=>c.split('-').reverse().join('/'),fmt:v=>nf(v,0)+'%',ymin:0})),[{name:'Sube',color:'var(--up)'},{name:'Baja',color:'var(--down)'}])}</div>
+  <p class="n">Cada día cambia el precio de entre ${nf(Math.min(...d.map(r=>r.pct_cambia)),1)}% y ${nf(Math.max(...d.map(r=>r.pct_cambia)),1)}% de los pares (media ${nf(avg(d.map(r=>r.pct_cambia)),1)}%). La variación promedio de un día contra el anterior es de ${spc(avg(d.map(r=>r.var_jevons)),3)} (${spc(sum(d.map(r=>r.var_jevons)),2)} sumando los 29 días).</p>`}
+
+function secIpceerSeg(){
+  const P=D.ipceer,H=P.horizonte_mes_semanas,pub=P.publicado,disp=pub.dispersion_cadenas,N=P.nombres_clases;
+  const regs=H.por_region,cad=H.por_cadena.slice(0,16).sort((a,b)=>b.var_jevons-a.var_jevons),cla=H.por_clase.filter(r=>r.clase!=='sin_clasificar').sort((a,b)=>b.var_jevons-a.var_jevons);
+  const dN=disp.filter(r=>r.region==='Nacional'),maxc=Math.max(...cad.map(r=>Math.abs(r.var_jevons)));
+  const dispWeeks=[...new Set(disp.map(r=>r.semana))].sort();
+  const sdCad=Math.sqrt(avg(cad.map(r=>(r.var_jevons-avg(cad.map(x=>x.var_jevons)))**2)));
+  const sdCla=Math.sqrt(avg(cla.map(r=>(r.var_jevons-avg(cla.map(x=>x.var_jevons)))**2)));
+  const colr={GBA:'var(--c1)',Pampeana:'var(--c2)',Noreste:'var(--c3)',Noroeste:'var(--c4)',Cuyo:'var(--c5)',Patagonia:'var(--c6)'};
+  return `<h2 id="p-seg"><small>IPCEER · cadenas, regiones y clases</small>Las cadenas se parecen menos entre sí que las regiones</h2>
+  <p>La variación promedio de los precios en 28 días (semana 44 a 48) por región va de ${pc(Math.min(...regs.map(r=>r.var_jevons)),2)} a ${pc(Math.max(...regs.map(r=>r.var_jevons)),2)}: casi no hay dispersión regional en el panel (${nf(Math.max(...regs.map(r=>r.var_jevons))-Math.min(...regs.map(r=>r.var_jevons)),2)} pp). Entre cadenas con más de 2.000 pares comparables, en cambio, va de ${pc(cad[cad.length-1].var_jevons,2)} a ${pc(cad[0].var_jevons,2)} (desvío ${nf(sdCad,2)} pp), y entre clases de producto de ${pc(cla[cla.length-1].var_jevons,2)} a ${pc(cla[0].var_jevons,2)} (desvío ${nf(sdCla,2)} pp).</p>
+  <div class="cols"><div><h4 style="margin-top:0">Por región (28 días)</h4>${table(['Región','Pares','Promedio de cambios','Sin cambio','Suben'],regs.sort((a,b)=>b.var_jevons-a.var_jevons).map(r=>[r.region,nf(r.n,0),spc(r.var_jevons,2),pc(r.pct_igual,0),pc(r.pct_sube,0)]))}</div>
+  <div class="card" style="margin-top:14px"><p class="ct">Nivel de precios entre cadenas</p><p class="cs">Desvío del precio de la misma canasta entre cadenas (%), por semana. Mide diferencias de nivel, no de inflación.</p>${legend([{name:'Nacional',color:'var(--ink)'}].concat(REG.map(r=>({name:r,color:colr[r]}))))}${reg(lineChart({cats:dispWeeks,series:[{name:'Nacional',color:'var(--ink)',vals:dispWeeks.map(w=>(dN.find(r=>r.semana===w)||{}).desvio)}].concat(REG.map(r=>({name:r,color:colr[r],vals:dispWeeks.map(w=>(disp.find(x=>x.region===r&&x.semana===w)||{}).desvio)}))),catLab:c=>c.slice(5),tipTitle:c=>'Semana '+c.slice(5),fmt:v=>nf(v,0)+'%',ymin:0,h:210}))}<p class="n">${(()=>{const a=disp.find(x=>x.region==='Patagonia'&&x.semana==='2026-W44'),b=disp.find(x=>x.region==='Patagonia'&&x.semana==='2026-W45'),c=disp.find(x=>x.region==='Patagonia'&&x.semana==='2026-W49');return a&&b&&c?`Patagonia pasa de ${nf(a.desvio,1)}% a ${nf(b.desvio,1)}% en la semana 45 y la semana 49 tiene solo ${c.n} cadenas comparables: esa serie conviene revisarla antes de sacar conclusiones.`:''})()}</p></div></div>
+  <h4>Por cadena (28 días, cadenas con más de 2.000 pares)</h4>
+  ${table(['Cadena','Pares','Promedio de cambios','Mediana','Sin cambio','Suben','Bajan'],cad.map(r=>[r.cadena,nf(r.n,0),spc(r.var_jevons,2)+bar(Math.abs(r.var_jevons),maxc,r.var_jevons>=0?'var(--c2)':'var(--c1)'),spc(r.mediana,2),pc(r.pct_igual,0),pc(r.pct_sube,0),pc(r.pct_baja,0)]))}
+  <h4>Por clase de producto (28 días, clases con más de 1.500 pares)</h4>
+  ${table(['Clase','Descripción','Pares','Promedio de cambios','Sin cambio','Suben','Bajan'],cla.map(r=>[r.clase,N[r.clase]||'',nf(r.n,0),spc(r.var_jevons,2)+bar(Math.abs(r.var_jevons),3,r.var_jevons>=0?'var(--c2)':'var(--c1)'),pc(r.pct_igual,0),pc(r.pct_sube,0),pc(r.pct_baja,0)]).map(r=>{r[1]=`<span style="white-space:normal">${r[1]}</span>`;return r}),{left:[1]})}
+  <p class="n">Verduras (01.1.7) es la única clase con variación negativa. Cervezas y vinos (02.1.3, 02.1.1) lideran con pocos pares comparables.</p>`}
+
+function secIpceer18(){
+  const P=D.ipceer,A=P.acumulado_abr25_oct26,IN=D.indec.productos.GBA.acumulado_abr25_oct26,g=D.indec.productos.GBA;
+  return `<h2 id="p-18"><small>IPCEER · acumulado de 18 meses</small>De abril de 2025 a octubre de 2026: la mediana de los precios subió ${pc(A.dist.mediana,0)}</h2>
+  <p>El panel mensual de abril de 2025 y el de octubre de 2026 son los únicos con base de comparación larga. Para ${nf(A.pares_validos,0)} pares presentes en los dos, la distribución del aumento acumulado es muy dispersa: el promedio geométrico fue ${spc(A.var_jevons,1)}, la mediana ${spc(A.dist.mediana,1)} y el intervalo central va de ${spc(A.dist.p25,0)} a ${spc(A.dist.p75,0)}. ${pc(A.pct_sube,0)} de los precios subió, ${pc(A.pct_baja,0)} bajó y solo ${pc(A.pct_igual,1)} quedó igual. Los pares que sobreviven 18 meses son una submuestra (productos estables y comercios que siguen informando).</p>
+  <div class="cols">
+  ${chartBox('Aumento acumulado en 18 meses (% de los precios)','Intervalos de 10 pp. IPCEER: todos los pares comparables (SEPA). INDEC: 59 productos de GBA, precio promedio.',reg(histChart({series:[{name:'IPCEER',color:'var(--c2)',...A.hist},{name:'INDEC (precios promedio, GBA)',color:'var(--c1)',...IN.hist}],xfmt:v=>nf(v,0)+'%',xlabel:'variación acumulada abril 2025 a octubre 2026',xmin:-50,xmax:250})),[{name:'IPCEER',color:'var(--c2)'},{name:'INDEC, 59 productos de GBA',color:'var(--c1)'}])}
+  <div class="card"><p class="ct">Mismas medidas, dos fuentes</p>${table(['Medida','IPCEER','INDEC (59 productos GBA)'],[['Observaciones',nf(A.pares_validos,0),nf(IN.resumen.n,0)],['Mediana',spc(A.dist.mediana,1),spc(IN.resumen.mediana,1)],['Media',spc(A.dist.media,1),spc(IN.resumen.media,1)],['Rango intercuartil (pp)',nf(A.dist.iqr,1),nf(IN.resumen.iqr,1)],['Percentil 10',spc(A.dist.p10,0),spc(IN.resumen.p10,0)],['Percentil 90',spc(A.dist.p90,0),spc(IN.resumen.p90,0)],['Desvío (pp)',nf(A.dist.desvio,1),nf(IN.resumen.desvio,1)],['Pares que bajaron',pc(A.pct_baja,1),'s/d']])}
+  <p class="n">Referencia del nivel general INDEC en el mismo período: ${pc((D.indec.general.serie.find(r=>r.mes==='2026-10').indice/D.indec.general.serie.find(r=>r.mes==='2025-04').indice-1)*100,1)}.</p></div>
+  </div>
+  <h4>Números más frecuentes del acumulado de 18 meses (agrupados de a 5 pp)</h4>
+  ${freqTable(A.frecuentes.slice(0,10),{head:'Aumento acumulado'})}`}
+
+function secComp(){
+  const I=D.indec,P=D.ipceer,E=D.extra,ac=E.acumulado,bt=E.backtest,H=P.horizonte_mes_semanas,PRg=I.productos.GBA,pu=lastOf(PRg.por_mes);
+  const regs=['Nacional'].concat(REG);
+  const rowsReg=regs.map(r=>{const b=ac.total.find(t=>t.region===r&&t.codigo_indec==='B'),rp=ac.total.find(t=>t.region===r&&t.codigo_indec==='REPLICA'),d1=ac.divisiones.find(t=>t.region===r&&t.codigo==='01');
+    return [r,spc(b.propio,1),spc(b.indec,1),sg(b.propio-b.indec,1),spc(rp.indec,1),sg(b.propio-rp.indec,1),d1?spc(d1.propio,1):'s/d',d1?spc(d1.indec,1):'s/d',d1?sg(d1.propio-d1.indec,1):'s/d']});
+  const cl=ac.clases.map(c=>({...c,dif:c.propio-c.indec}));
+  const byclass={};cl.forEach(c=>{(byclass[c.codigo]=byclass[c.codigo]||{n:c.nombre,d:[]}).d.push(c.dif)});
+  const rowsC=Object.entries(byclass).map(([k,v])=>[k,v.n,sg(avg(v.d),1),sg(Math.min(...v.d),1),sg(Math.max(...v.d),1)]).sort((a,b)=>parseFloat(a[2].replace(',','.').replace('−','-'))-parseFloat(b[2].replace(',','.').replace('−','-')));
+  const pn=ac.por_nivel,be=bt.base;
+  return `<h2 id="c-comp"><small>Cruce</small>INDEC contra IPCEER: dónde coinciden y dónde no</h2>
+  <p>Comparar los dos datos exige cuidado: el INDEC mide el IPC completo hasta octubre, el IPCEER mide una parte (bienes de supermercado y otros rubros) y su último mes cerrado es noviembre, que el INDEC publicará a mediados de diciembre. Lo que sí se puede comparar es la forma de la distribución, la dispersión y los acumulados de largo plazo.</p>
+  <h3>Acumulado de abril de 2025 a octubre de 2026 (18 meses)</h3>
+  ${table(['Región','IPCEER total','INDEC bienes','Diferencia (pp)','INDEC con la misma canasta','Diferencia (pp)','IPCEER alimentos','INDEC alimentos','Diferencia (pp)'],rowsReg,{hl:0})}
+  <p class="n">“INDEC con la misma canasta” pondera las clases del INDEC con los pesos de lo que releva el IPCEER. Sobre ${nf(pn.clase.n,0)} series de clase por región, el IPCEER se aparta del INDEC en promedio ${nf(pn.clase.sesgo,1)} pp (error absoluto medio ${nf(pn.clase.mae,1)} pp, desvío ${nf(pn.clase.desvio,1)} pp). En el total, el desvío entre regiones es mucho menor.</p>
+  <div class="cols">
+  ${chartBox('Diferencia IPCEER menos INDEC por clase y región (pp)','54 series de clase, acumulado de 18 meses. Intervalos de 5 pp.',reg(histChart({series:[{name:'Series de clase',color:'var(--c2)',...ac.hist_clases}],xfmt:v=>nf(v,0),xlabel:'diferencia acumulada, IPCEER menos INDEC (pp)',yfmt:v=>nf(v,0)+'%'})))}
+  <div><h4 style="margin-top:0">Diferencia por clase (promedio de las 6 regiones)</h4>${table(['Clase','Nombre','Prom.','Mín.','Máx.'],rowsC,{left:[1]})}</div></div>
+  <h3>La forma de la distribución: ¿hay diferencias entre las dos fuentes?</h3>
+  ${table(['Medida','INDEC · 59 productos GBA, '+ml(pu.mes),'IPCEER · pares producto-comercio, 28 días'],[
+   ['Qué se compara','Variación del precio promedio de una variedad','Variación del precio de cada producto en cada comercio'],
+   ['Observaciones',nf(pu.n,0),nf(H.pares_validos,0)],
+   ['Sin cambio',pc(pu.pct_quieto,0)+' (±0,5%)',pc(H.pct_igual,0)+' (±0,05%)'],
+   ['Suben',pc(pu.pct_sube,0),pc(H.pct_sube,0)],['Bajan',pc(pu.pct_baja,0),pc(H.pct_baja,0)],
+   ['Mediana',spc(pu.mediana,2),spc(H.dist.mediana,2)],['Media',spc(pu.media,2),spc(H.dist.media,2)],['Media podada',spc(pu.media_podada_10,2),spc(H.dist.media_podada_10,2)],
+   ['Media de los que suben',spc(pu.media_suben,2),spc(H.media_suben,2)],['Media de los que bajan',spc(pu.media_bajan,2),spc(H.media_bajan,2)],
+   ['Percentil 5 / 95',spc(pu.p5,1)+' / '+spc(pu.p95,1),spc(H.dist.p5,1)+' / '+spc(H.dist.p95,1)],['Asimetría',nf(pu.asimetria,1),nf(H.dist.asimetria,1)],['Horizonte','1 mes','28 días']])}
+  <div class="callout"><b>Por qué las dos columnas no son comparables fila a fila.</b> El INDEC promedia precios de muchos comercios, así que casi todo producto cambia algo cada mes y solo ${pc(pu.pct_quieto,0)} queda quieto. En el panel del IPCEER cada precio es el de un comercio y se mantiene hasta el próximo remarque, así que el ${pc(H.pct_igual,0)} no cambia en 28 días. Lo que sí es comparable es la forma: en ambas hay mucha masa cerca de cero, una cola de aumentos grandes (asimetría ${nf(pu.asimetria,1)} y ${nf(H.dist.asimetria,1)}) y una media mayor que la mediana.</div>
+  <h3>Precisión del IPCEER y de otras mediciones contra el INDEC</h3>
+  <div class="cols">
+  <div><h4 style="margin-top:0">Prueba histórica 2017-2018 (15 meses, nacional)</h4>${table(['Medida','Contra nivel general','Contra réplica con la misma canasta'],[['Meses',nf(be.hist_general.n,0),nf(be.hist_replica.n,0)],['Sesgo (pp por mes)',sg(be.hist_general.sesgo,2),sg(be.hist_replica.sesgo,2)],['Error absoluto medio (pp)',nf(be.hist_general.mae,2),nf(be.hist_replica.mae,2)],['Raíz del error cuadrático medio (pp)',nf(be.hist_general.rmse,2),nf(be.hist_replica.rmse,2)],['Acumulado IPCEER / INDEC',pc(be.hist_general.acum_propio,1)+' / '+pc(be.hist_general.acum_ref,1),pc(be.hist_replica.acum_propio,1)+' / '+pc(be.hist_replica.acum_ref,1)]])}
+  <p class="n">Es el período con historia completa de SEPA ya comparada con el INDEC. El IPCEER subestimó la inflación mensual en ${nf(-be.hist_general.sesgo,2)} pp contra el nivel general y ${nf(-be.hist_replica.sesgo,2)} pp contra la réplica. El desvío mensual de la serie propia (${nf(bt.dispersion_propio.desvio,2)} pp) es menor que el de la oficial (${nf(bt.dispersion_general.desvio,2)} pp): la medición propia es algo más suave de lo que fue el índice.</p></div>
+  <div><h4 style="margin-top:0">Consultoras contra el INDEC (error en pp)</h4>${table(['Fuente','Datos','Error medio','Error absoluto medio'],E.consultoras.por_fuente.map(r=>[r.fuente,r.n,sg(r.sesgo,2),nf(r.mae,2)]).concat([['Todas',E.consultoras.todas.n,sg(E.consultoras.todas.sesgo,2),nf(E.consultoras.todas.mae,2)]]),{hl:E.consultoras.por_fuente.length})}
+  <p class="n">Las consultoras acertaron en promedio con un error absoluto de ${nf(E.consultoras.todas.mae,2)} pp y una leve subestimación (${sg(E.consultoras.todas.sesgo,2)} pp). Son pocas observaciones por fuente: leer como orden de magnitud.</p></div></div>
+  <div class="callout i"><b>Lectura de conjunto.</b> En 18 meses el total del IPCEER (${pc(ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='B').propio,1)}) queda ${nf(ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='REPLICA').indec-ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='B').propio,1)} pp por debajo del INDEC con la misma canasta, que es la comparación pareja; la coincidencia con el índice de bienes (${sg(ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='B').propio-ac.total.find(t=>t.region==='Nacional'&&t.codigo_indec==='B').indec,1)} pp) viene de que esa canasta es otra. Por clase hay errores de signo opuesto (de ${sg(Math.min(...cl.map(c=>c.dif)),0)} a ${sg(Math.max(...cl.map(c=>c.dif)),0)} pp). En alimentos, que es lo que más pesa en el panel de SEPA, el IPCEER acumula ${nf(ac.divisiones.find(t=>t.region==='Nacional'&&t.codigo==='01').indec-ac.divisiones.find(t=>t.region==='Nacional'&&t.codigo==='01').propio,1)} pp menos que el INDEC. Ese sesgo a la baja es coherente con el diagnóstico de la metodología (sección 4) y con la prueba 2017-2018.</div>`}
+
+function secNotas(){
+  const P=D.ipceer;
+  return `<h2 id="n-notas"><small>Notas</small>Cómo se calculó y qué significa cada medida</h2>
+  <dl class="g">
+   <dt>Variación mensual INDEC</dt><dd>Cociente de índices consecutivos del nivel general nacional (base dic-2016 = 100), con cuatro decimales. El INDEC publica con uno.</dd>
+   <dt>Desvío ponderado (RPV)</dt><dd>Raíz de la suma de pesos × (variación de la división − variación del nivel general)². Es la “variabilidad de precios relativos”. Los pesos son los de la canasta del INDEC actualizados por la evolución de cada división (Laspeyres encadenado). Con ellos, la suma de contribuciones reproduce el nivel general oficial con un error medio de ${nf(D.indec.control_pesos.error_abs_medio_pp,3)} pp.</dd>
+   <dt>Rango intercuartil, mediana, media podada</dt><dd>Medidas que se mueven poco con valores extremos. Rango intercuartil: percentil 75 menos 25. Media podada: media sin el 10% más bajo y el 10% más alto.</dd>
+   <dt>Asimetría y curtosis</dt><dd>Asimetría positiva: cola larga hacia aumentos grandes. Curtosis en exceso: cuánto más pesadas que una normal son las colas (0 = normal).</dd>
+   <dt>Intervalo más frecuente</dt><dd>Intervalo (de 0,5 pp o 1 pp) con más observaciones. Con pocas observaciones es solo orientativo.</dd>
+   <dt>Valores más repetidos</dt><dd>Se redondea cada variación al decimal o entero indicado y se cuentan las repeticiones. Es sensible a cómo se redondea: con un decimal compiten muchos valores.</dd>
+   <dt>Precios promedio del INDEC</dt><dd>Planilla “sh_ipc_precios_promedio”: precio promedio de ${D.indec.productos.GBA.n_productos} productos en GBA (y de una selección por región). Sirve para ver la dispersión de aumentos de producto, pero no es la muestra fija con la que se calcula el IPC.</dd>
+   <dt>Par producto-comercio (IPCEER)</dt><dd>Un producto (código de barras) en una cadena y una región. Se comparan solo pares presentes en los dos períodos, con el precio de lista (parámetro vigente: ${esc(P.publicado.parametros.precio)}) y cambios entre ${P.publicado.parametros.relativo_min} y ${P.publicado.parametros.relativo_max} veces el precio anterior (se descarta ${nf(P.horizonte_mes_semanas.descartados_pct,2)}%). Semana y mes son el promedio geométrico de los precios diarios.</dd>
+   <dt>Sin cambio</dt><dd>Cambio menor a 0,05% en valor absoluto en los pares del IPCEER. En los precios promedio del INDEC se usa ±0,5%.</dd>
+   <dt>Promedio de cambios (Jevons)</dt><dd>Promedio geométrico de los relativos de precio de todos los pares: es la variación “plana” del panel, sin los pesos ni las variedades del índice publicado.</dd>
+   <dt>Medida principal del IPCEER</dt><dd>Semana 44 (26/10 a 1/11) contra semana 48 (23 a 29/11): 28 días entre promedios semanales. Se prefiere a “noviembre contra octubre” porque octubre tiene 8 días en el panel y a las semanas completas se las compara de forma consistente.</dd>
+  </dl>
+  <h4>Limitaciones</h4>
+  <ul class="hall">
+   <li>El IPCEER no cubre todo el IPC: faltan servicios, comercios tradicionales y algunos rubros; los pesos de lo que relevan son los del INDEC. Los rubros sin relevar se estiman con modelos (ver METODOLOGIA.md, sección 6).</li>
+   <li>El panel propio de precios tiene una historia corta: los mensuales de abril de 2025 y octubre de 2026, los semanales de abril de 2025 y de las semanas 43 a 45 de 2026, y los diarios del 25/10 y de noviembre de 2026. Por eso no hay comparación de distribuciones de precios contra meses anteriores más allá de lo que muestra este informe.</li>
+   <li>Los datos del tablero son los del último cálculo de GitHub (${esc(P.publicado.generado.slice(0,16).replace('T',' '))}). El mensual de noviembre del tablero todavía no tiene variación porque octubre tiene menos de la mitad de sus días (D-81).</li>
+   <li>Las comparaciones de forma entre INDEC e IPCEER no son de igual unidad (precio promedio de una variedad contra precio de un producto en un comercio) y se leen como órdenes de magnitud.</li>
+  </ul>
+  <footer>Generado con <code>scripts/informe_inflacion</code> del repositorio. Fuentes: INDEC (IPC series de divisiones, aperturas y precios promedio, base dic-2016 = 100); SEPA / Precios Claros (Secretaría de Industria y Comercio) y tablero del IPCEER (CEER). Los números del texto se calculan al cargar la página a partir de los datos adjuntos.</footer>`}
+
+/* ------------------------------------------------------------------ montaje */
+function draw(){charts.forEach(c=>{const el=document.getElementById(c.id);if(!el)return;const w=Math.max(260,Math.floor(el.clientWidth));el.innerHTML=c.fn(w)})}
+function build(){
+  const fns=[secResumen,secIndecGeneral,secIndecDiv,secIndecCat,secIndecReg,secIndecAp,secIndecProd,secIpceerPub,secIpceerDist,secIpceerFreq,secIpceerSem,secIpceerSeg,secIpceer18,secComp,secNotas];
+  let html='';
+  const banner=(id,t,s)=>`<h2 id="${id}" style="margin-top:80px;border-top:2px solid var(--ink);padding-top:14px"><small>${s}</small>${t}</h2>`;
+  fns.forEach((f,i)=>{
+    try{
+      if(f===secIndecGeneral)html+=banner('s-indec','Parte 1. El dato del INDEC','Hasta '+ml(D.indec.ultimo_mes))+'<p class="lede" style="font-size:15px">Series oficiales por división, categoría, región y grupo, y precios promedio de productos. Azul identifica al INDEC en todos los gráficos.</p>';
+      if(f===secIpceerPub)html+=banner('s-ipceer','Parte 2. El dato del IPCEER','Hasta el 30/11/2026')+'<p class="lede" style="font-size:15px">Precios de góndola de SEPA, a nivel producto y comercio. Naranja identifica al IPCEER en los gráficos de esta parte.</p>';
+      html+=f();
+    }catch(e){console.error(f.name,e);html+=`<p class="err">No se pudo armar la sección ${f.name}: ${esc(e.message)}</p>`}});
+  document.getElementById('app').innerHTML=html;draw();
+}
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D)draw()},120)}).observe(document.body);
+(async()=>{
+  try{D=EMBED||await (await fetch('datos.json')).json();build()}
+  catch(e){document.getElementById('app').innerHTML='<p class="err">No se pudieron cargar los datos: '+esc(e.message)+'</p>'}
+})();
+</script>

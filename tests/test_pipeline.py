@@ -425,6 +425,21 @@ def test_consultoras_auto_tuits_y_prensa():
         "📊 ALIMENTOS Y BEBIDAS NO ALCOHÓLICAS - Semana 16/11-20/11 ☑️ Variación Semanal: -0,21% ☑️ Últimas 4 semanas: +1,14% "
         "☑️ Proyección para Noviembre: 0,6%-0,7%", date(2026, 11, 20), "u")}
     assert f == {("semanal", "2026-W47"): -0.21, ("promedio_4_semanas", "2026-W47"): 1.14}
+    from ipceer.consultoras_auto import LECTORES
+    f = {(x["fuente"], x["medida"], x["periodo"]): x["valor"] for x in LECTORES["inflargy"](
+        "🥐🧃📈 ALIMENTOS Y BEBIDAS NO ALCOHÓLICAS SUBIÓ 0,64% EN NOVIEMBRE 2026. Esto deja un arrastre de 0,07%", date(2026, 11, 30), "u")}
+    assert f == {("Infla Argy", "mensual", "2026-11"): 0.64}
+    f = {(x["fuente"], x["region"], x["periodo"]): x["valor"] for x in LECTORES["cyt"](
+        "#inflacion Nuestro Relevamiento de precios minoristas para la región GBA presentó un incremento mensual de 1,6% en "
+        "noviembre, reduciéndose respecto del 1,9% de octubre", date(2026, 11, 30), "u")}
+    assert f == {("C&T", "GBA", "2026-11"): 1.6}
+    f = {(x["fuente"], x["periodo"]): x["valor"] for x in LECTORES["ipconline"](
+        "IPC Online noviembre 2026\n\nVariación mensual: 1,24%\nVariación interanual: 24,26%", date(2026, 11, 30), "u")}
+    assert f == {("IPC Online", "2026-11"): 1.24}
+    f = {(x["medida"], x["periodo"]): x["valor"] for x in LECTORES["econviews"](
+        "🛒Nuestro relevamiento de precios arroja suba del 0.7% en la cuarta semana de noviembre para una canasta de "
+        "alimentos y bebidas en supermercados. En el mes la suba fue del 1.3%.", date(2026, 11, 27), "u")}
+    assert f == {("semanal", "2026-W48"): 0.7, ("mensual", "2026-11"): 1.3}
     nombres = {"LCG": [r"\bLCG\b"], "Analytica": [r"\bAnalytica\b"]}
     t = ("Según LCG, los alimentos subieron 0,3% en la tercera semana de noviembre. "
          "LCG y Analytica midieron 0,3% y 0,5% en la segunda semana de noviembre en alimentos.")

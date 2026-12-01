@@ -140,6 +140,10 @@ def tuit_econviews(t: str, pub: date, url: str) -> list[dict]:
         filas.append(_fila("Econviews", per, "promedio_4_semanas", "alimentos", "GBA", _n(c.group(1)), pub, url,
                            f"Acumulado de las últimas cuatro semanas a la {nom} (cuenta de Econviews en X; lectura automática)"))
     cm = re.search(_MES + r" cerró con una suba promedio del\s+" + _NUM + r"\s?%", t, re.I)
+    em = re.search(r"En el mes la (?:suba|variación) fue del?\s+" + _NUM + r"\s?%", t, re.I)
+    if em and not cm:
+        filas.append(_fila("Econviews", f"{anio}-{mes:02d}", "mensual", "alimentos", "GBA", _n(em.group(1)), pub, url,
+                           f"Canasta de alimentos y bebidas, en el mes con datos a la {nom} (cuenta de Econviews en X; lectura automática)"))
     if cm:
         mc = _mes(cm.group(1))
         filas.append(_fila("Econviews", f"{_anio(mc, pub)}-{mc:02d}", "mensual", "alimentos", "GBA", _n(cm.group(2)), pub, url,
@@ -195,7 +199,46 @@ def tuit_inflargy(t: str, pub: date, url: str) -> list[dict]:
     return filas
 
 
-LECTORES = {"ecogo": tuit_ecogo, "econviews": tuit_econviews, "analytica": tuit_analytica, "inflargy": tuit_inflargy}
+def tuit_inflargy_mes(t: str, pub: date, url: str) -> list[dict]:
+    """"ALIMENTOS Y BEBIDAS NO ALCOHÓLICAS SUBIÓ 0,64% EN NOVIEMBRE 2026." (cierre del mes de Infla Argy)."""
+    m = re.search(r"ALIMENTOS Y BEBIDAS NO ALCOH[ÓO]LICAS (SUBIÓ|BAJÓ|AUMENTÓ|CAYÓ)\s+" + _NUM + r"\s?% EN " + _MES + r"\s+(\d{4})", t, re.I)
+    if not m:
+        return []
+    v = abs(_n(m.group(2))) * (-1 if m.group(1).upper() in ("BAJÓ", "CAYÓ") else 1)
+    mes = _mes(m.group(3))
+    return [_fila("Infla Argy", f"{m.group(4)}-{mes:02d}", "mensual", "alimentos", None, v, pub, url,
+                  f"Alimentos y bebidas no alcohólicas, {MESES[mes - 1]} (cuenta de Infla Argy en X; lectura automática)")]
+
+
+def tuit_cyt(t: str, pub: date, url: str) -> list[dict]:
+    """"Nuestro Relevamiento de precios minoristas para la región GBA presentó un incremento mensual de
+    1,6% en noviembre" (C&T)."""
+    m = re.search(r"Relevamiento de precios minoristas para la región GBA presentó un (incremento|aumento|alza|descenso|baja)"
+                  r" mensual de(?:l)?\s+" + _NUM + r"\s?% en " + _MES, t, re.I)
+    if not m:
+        return []
+    mes = _mes(m.group(3))
+    v = abs(_n(m.group(2))) * (-1 if m.group(1).lower() in ("descenso", "baja") else 1)
+    return [_fila("C&T", f"{_anio(mes, pub)}-{mes:02d}", "mensual", "total", "GBA", v, pub, url,
+                  f"IPC C&T de {MESES[mes - 1]}, relevamiento en GBA (cuenta de C&T en X; lectura automática)")]
+
+
+def tuit_ipconline(t: str, pub: date, url: str) -> list[dict]:
+    """"IPC Online noviembre 2026 Variación mensual: 1,24%" (Bahía Blanca)."""
+    m = re.search(r"IPC Online\s+" + _MES + r"\s+(\d{4}).{0,40}?Variación mensual:\s*" + _NUM + r"\s?%", t, re.I | re.S)
+    if not m:
+        return []
+    mes = _mes(m.group(1))
+    return [_fila("IPC Online", f"{m.group(2)}-{mes:02d}", "mensual", "total", "Bahía Blanca", _n(m.group(3)), pub, url,
+                  f"IPC Online de {MESES[mes - 1]} (Bahía Blanca; cuenta en X; lectura automática)")]
+
+
+def _varios(*fs):
+    return lambda t, pub, url: [f for g in fs for f in g(t, pub, url)]
+
+
+LECTORES = {"ecogo": tuit_ecogo, "econviews": tuit_econviews, "analytica": tuit_analytica,
+            "inflargy": _varios(tuit_inflargy, tuit_inflargy_mes), "cyt": tuit_cyt, "ipconline": tuit_ipconline}
 
 
 # ---------------------------------------------------------------------------------------------

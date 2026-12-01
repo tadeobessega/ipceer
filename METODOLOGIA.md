@@ -904,6 +904,8 @@ el total no se presenta como nivel general.
   rótulo "cuarta semana de septiembre" con otro valor (0,5%). Pendiente de revisar: LCG y Analytica
   rotulan "cuarta semana de octubre" en W44, pero con el criterio de `semana_del_mes` es W43 (octubre de
   2026 tiene cinco jueves). No cambia el método del índice.
+  Ampliación (30/11/2026): lectores de C&T (IPC mensual de GBA), IPC Online (mensual de Bahía Blanca), cierre
+  mensual de Infla Argy y "en el mes" de Econviews; datos de la 4.ª semana y de noviembre cargados con su tuit.
 - **D-75 (26/11/2026). Comparación con consultoras.** El "promedio de 4 semanas" que publican las
   consultoras es el acumulado de sus últimas 4 semanas: se compara con nuestras 4 semanas encadenadas (antes
   se comparaba con el promedio simple semanal, unas 4 veces menor). El tablero suma la inflación acumulada

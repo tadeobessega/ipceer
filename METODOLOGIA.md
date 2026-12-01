@@ -951,6 +951,13 @@ el total no se presenta como nivel general.
   arranca en el primero completo, base 100) y en el medio deja sin dato la variación del siguiente.
   Noviembre queda como base y diciembre es la primera variación mensual. Lo mismo vale para las
   semanas (la 43 tiene 2 de 7 días).
+- **D-82 (30/11/2026). Arrastre y aumento del mes.** La variación mensual (promedio del mes contra
+  promedio del anterior, con las semanas) se separa en dos partes que suman el total: el arrastre del
+  mes anterior (nivel de su última semana contra su promedio: lo que el mes gana aunque los precios
+  no se muevan) y el aumento del mes (el resto). El mes en curso aparece desde el primer día, aunque
+  todavía no tenga días propios (entonces es todo arrastre). Gráfico: arrastre y aumento apilados,
+  total con un punto. Los PC suben ahora todos los paneles diarios que GitHub no tenga, para
+  completar octubre si alguno lo guardó.
 - **D-68 (18/11/2026). Rotación sin ponderar.** Además de la parte de la canasta (ponderada) cuyos
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,
   contando cada precio igual (y cuántos son).

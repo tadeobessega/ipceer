@@ -17,7 +17,8 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-from .comun import (REGIONES, frecuentes, histograma, limpiar, moda_por_bins, resumen_dist)
+from .calc_tendencia import peso_nacional_clase
+from .comun import (ESQUEMAS, REGIONES, frecuentes, histograma, limpiar, medidas_tendencia, moda_por_bins, outliers_tukey, resumen_dist)
 
 CLAVE = ["id_comercio", "id_bandera", "id_producto", "region"]
 UMBRAL_QUIETO = 0.0005  # |Δlog| < 0,05 %: precio sin cambio (descarta ruido de redondeo de la media geométrica)
@@ -90,6 +91,55 @@ def frecuentes_valores(pct: np.ndarray, tope: int = 20) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------------------------
+def outliers_pares(pct: np.ndarray) -> dict:
+    """Outliers entre los cambios de precio de los pares (en %): cuántos son y cuánto pesan en el promedio.
+
+    Con dos tercios de los precios sin cambio, los límites de Tukey se calculan sobre los que cambian.
+    El peso en el promedio se mide sobre el logaritmo del cambio (la media del panel es geométrica).
+    """
+    pct = np.asarray(pct, dtype=float)
+    d = np.log1p(pct / 100)
+    n = len(d)
+    cambia = np.abs(pct) >= 0.05
+    out: dict = {"n": int(n), "n_cambian": int(cambia.sum()), "media_log_pp": float(d.mean() * 100)}
+    t = outliers_tukey(pct[cambia])
+    alto = cambia & (pct > t["lim_sup"])
+    bajo = cambia & (pct < t["lim_inf"])
+    out["tukey"] = {"lim_inf": t["lim_inf"], "lim_sup": t["lim_sup"], "pct_de_todos": 100 * float((alto | bajo).sum() / n),
+                    "pct_de_los_que_cambian": 100 * float((alto | bajo).sum() / max(cambia.sum(), 1)),
+                    "pct_alto": 100 * float(alto.sum() / n), "pct_bajo": 100 * float(bajo.sum() / n),
+                    "aporte_alto_pp": float(d[alto].sum() / n * 100), "aporte_bajo_pp": float(d[bajo].sum() / n * 100),
+                    "media_sin_pct": float((np.exp(d[~(alto | bajo)].mean()) - 1) * 100)}
+    out["umbrales"] = []
+    for u in (10, 20, 50):
+        a, b = pct >= u, pct <= -u * 100 / (100 + u)  # baja equivalente (relativo inverso)
+        out["umbrales"].append({"umbral": u, "pct_alto": 100 * float(a.mean()), "pct_bajo": 100 * float(b.mean()),
+                                "aporte_alto_pp": float(d[a].sum() / n * 100), "aporte_bajo_pp": float(d[b].sum() / n * 100)})
+    # recortes simétricos sobre todos los precios (escalera) y con los esquemas de la Fed
+    out["recortes"] = []
+    ds = np.sort(d)
+    for a in (0.0, 0.005, 0.01, 0.025, 0.05, 0.10):
+        lo, hi = int(a * n), n - int(a * n)
+        out["recortes"].append({"recorte": a * 100, "media_pct": float((np.exp(ds[lo:hi].mean()) - 1) * 100)})
+    out["fed"] = {k: float((np.exp(medidas_tendencia(d, np.ones(n))[k]) - 1) * 100) for k in ESQUEMAS}
+    return out
+
+
+def clases_medidas(df: pl.DataFrame, pesos: dict[str, float], minimo: int = 500) -> dict:
+    """Variación Jevons por clase y medidas de tendencia entre clases, con los pesos del INDEC."""
+    g = (df.filter(pl.col("clase") != "sin_clasificar").group_by("clase")
+           .agg(pl.len().alias("n"), pl.col("dlog").mean().alias("lm")).filter(pl.col("n") >= minimo))
+    comp = [{"clase": r["clase"], "n": r["n"], "var": (np.exp(r["lm"]) - 1) * 100, "peso": pesos.get(r["clase"], 0.0)} for r in g.to_dicts()]
+    comp = [c for c in comp if c["peso"] > 0]
+    if len(comp) < 5:
+        return {}
+    x, w = np.array([c["var"] for c in comp]), np.array([c["peso"] for c in comp])
+    o = outliers_tukey(x, w)
+    return {"componentes": sorted(comp, key=lambda c: c["var"]), "medidas": medidas_tendencia(x, w),
+            "outliers": {k: o[k] for k in ("lim_inf", "lim_sup", "n_alto", "n_bajo", "pct_n", "pct_peso", "efecto_pp")},
+            "n_clases": len(comp), "peso_total_pct": float(w.sum()) * 1.0}
+
+
 def cargar_clases(dir_panel: Path) -> pl.DataFrame:
     """Clase COICOP por par, tomada del panel mensual de octubre y los semanales (la última vale)."""
     fr = []
@@ -183,9 +233,11 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
     orden = sorted(paneles)
     filas, hist_sem = [], {}
     for a, b in zip(orden[:-1], orden[1:]):
-        jw = pares_variacion(paneles[a], paneles[b])
+        jw = pares_variacion(paneles[a], paneles[b], clases)
         rw, pw = resumen_pares(jw)
-        filas.append({"desde": a, "hasta": b, **{k: rw[k] for k in ("pares_validos", "pct_igual", "pct_sube", "pct_baja", "var_jevons", "media_suben", "media_bajan", "mediana_suben", "mediana_bajan", "pct_sube_mas_5", "pct_baja_mas_5")},
+        ow = outliers_pares(pw)
+        cw = clases_medidas(jw.filter((pl.col("dlog") >= np.log(0.33)) & (pl.col("dlog") <= np.log(3.0))), peso_nacional_clase(tab), 300)
+        filas.append({"outliers": ow, "clases": {k: v for k, v in cw.items() if k != "componentes"}, "desde": a, "hasta": b, **{k: rw[k] for k in ("pares_validos", "pct_igual", "pct_sube", "pct_baja", "var_jevons", "media_suben", "media_bajan", "mediana_suben", "mediana_bajan", "pct_sube_mas_5", "pct_baja_mas_5")},
                       "mediana": rw["dist"]["mediana"], "desvio": rw["dist"]["desvio"], "iqr": rw["dist"]["iqr"], "p5": rw["dist"]["p5"], "p95": rw["dist"]["p95"],
                       "desvio_cambian": rw["dist_cambian"].get("desvio"), "dist_cambian_iqr": rw["dist_cambian"].get("iqr"), "asimetria_cambian": rw["dist_cambian"].get("asimetria"),
                       "curtosis_cambian": rw["dist_cambian"].get("curtosis_exceso")})
@@ -206,6 +258,8 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
         rr["hist"] = hist_pct(pp)
         rr["hist_cambian"] = histograma(pp[np.abs(pp) >= 0.05], 1.0, -20.0, 30.0)
         rr["frecuentes"] = frecuentes_valores(pp)
+        rr["outliers"] = outliers_pares(pp)
+        rr["clases_medidas"] = clases_medidas(j.filter((pl.col("dlog") >= np.log(rango_rel[0])) & (pl.col("dlog") <= np.log(rango_rel[1]))), pesos_n) if "clase" in j.columns else {}
         if detalle:
             jj = j.filter((pl.col("dlog") >= np.log(rango_rel[0])) & (pl.col("dlog") <= np.log(rango_rel[1]))).join(cad, on=["id_comercio", "id_bandera"], how="left")
             jj = jj.with_columns(pl.col("cadena").fill_null("?"), pl.col("clase").str.slice(0, 2).alias("division"))
@@ -232,6 +286,7 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
         return rr
 
     pc = ponderadores_clase(tab)
+    pesos_n = peso_nacional_clase(tab)
     res["nombres_clases"] = {k: tab["nombres"].get(k, k) for k in tab["nombres"]}
     # (1) semana 44 -> semana 48: 28 días entre promedios semanales (medida principal)
     res["horizonte_mes_semanas"] = bloque(pares_variacion(paneles["2026-W44"], paneles["2026-W48"], clases))
@@ -286,6 +341,14 @@ def publicado(tab: dict) -> dict:
     out["alimentos_web"] = tab["alimentos_web"]
     out["proyeccion_dic"] = {f"{reg}|{cod}": s["proyeccion"] for reg, series in tab["series"].items() for cod, s in series.items()}
     out["rubros_nov"] = [r for r in tab["rubros"] if r.get("mes") == "2026-11"]
+    pn = peso_nacional_clase(tab)
+    cl = [(r["codigo"], r["nombre"], r["var_mes"], pn.get(r["codigo"], 0.0)) for r in tab["rubros"] if r["region"] == "Nacional" and r.get("var_mes") is not None and pn.get(r["codigo"], 0.0) > 0]
+    if cl:
+        x, w = np.array([c[2] for c in cl]), np.array([c[3] for c in cl])
+        o = outliers_tukey(x, w)
+        out["clases_nov"] = {"n": len(cl), "peso_pct": float(w.sum()), "medidas": medidas_tendencia(x, w),
+                             "outliers": {k: o[k] for k in ("lim_inf", "lim_sup", "n_alto", "n_bajo", "pct_n", "pct_peso", "efecto_pp")},
+                             "componentes": sorted([{"codigo": c[0], "nombre": c[1], "var": c[2], "peso": c[3]} for c in cl], key=lambda c: c["var"])}
     out["rotacion"] = tab["indicadores"]["rotacion"]
     out["dispersion_cadenas"] = tab["indicadores"]["dispersion"]
     out["inflacion_cadenas"] = tab["indicadores"]["inflacion_cadenas"]

@@ -89,6 +89,19 @@ def recortar(ip: dict) -> dict:
     return ip
 
 
+ASSETS = Path(__file__).parent / "assets"
+
+
+def fuentes_css() -> str:
+    """Cascadia Code (sistema de marca CEER) embebida: el visor solo admite fuentes de Google o data URI."""
+    import base64
+    css = []
+    for peso in (400, 600, 700):
+        b64 = base64.b64encode((ASSETS / "fonts" / f"cascadia-code-latin-{peso}-normal.woff2").read_bytes()).decode()
+        css.append(f'@font-face{{font-family:"Cascadia Code";font-weight:{peso};font-style:normal;font-display:swap;src:url(data:font/woff2;base64,{b64}) format("woff2")}}')
+    return "\n".join(css)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--datos", required=True, help="carpeta con los datos bajados (ver bajar_datos.py)")
@@ -113,6 +126,8 @@ def main() -> None:
     (salida / "datos.json").write_text(texto, encoding="utf-8")
     plantilla = (Path(__file__).parent / "plantilla.html").read_text(encoding="utf-8")
     html = plantilla.replace("/*EMBED*/null", texto if a.embebido else "null")
+    html = html.replace("{{FONTS}}", fuentes_css()).replace("{{LOGO}}", (ASSETS / "logo_ceer.svg").read_text(encoding="utf-8"))
+    html = html.replace("{{FAVICON}}", (ASSETS / "favicon.txt").read_text(encoding="utf-8").strip())
     (salida / "informe.html").write_text(html, encoding="utf-8")
     print(f"informe.html ({len(html) // 1024} KB) y datos.json ({len(texto) // 1024} KB) en {salida}")
 

@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .calc_tendencia import outliers_productos, tendencia_indec
 from .comun import (REGIONES, etiqueta_mes, frecuentes, histograma, limpiar, moda_por_bins,
                     periodo_indec, resumen_dist)
 
@@ -258,6 +259,9 @@ def calcular(dir_datos: Path, json_tablero: Path) -> dict:
         rc.append({"mes": b, "spearman": float(var_div.loc[a].corr(var_div.loc[b], method="spearman"))})
     res["divisiones"]["persistencia_ranking"] = rc
 
+    # ---------- 2b. Media podada, mediana y outliers (medidas de tendencia tipo Fed) ----------
+    res["tendencia"] = tendencia_indec(piv, pe_nac, var_div, v_m, ap, tab, nombres_div)
+
     # ---------- 3. Regiones ----------
     reg_var = pd.DataFrame({r: _var_m(piv[r]["0"]) for r in REGIONES + ["Nacional"]})
     reg_ia = pd.DataFrame({r: _var_n(piv[r]["0"], 12) for r in REGIONES + ["Nacional"]})
@@ -337,6 +341,8 @@ def calcular(dir_datos: Path, json_tablero: Path) -> dict:
     est_n, V_n = _estadisticas_productos(pp["Nacional"], meses_n)
     res["productos"] = {"GBA": {"n_productos": len(pp["GBA"]), "por_mes": est_g["meses"][-36:]},
                         "Nacional": {"n_productos": len(pp["Nacional"]), "por_mes": est_n["meses"][-36:]}}
+    res["productos"]["GBA"]["outliers"] = outliers_productos(V_g)[-36:]
+    res["productos"]["Nacional"]["outliers"] = outliers_productos(V_n)[-36:]
     # distribuciones del último mes y los previos (GBA, 59 productos)
     last = V_g.columns[-1]
     res["productos"]["GBA"]["hist_ult"] = histograma(V_g[last].dropna().values, 1.0, -10.0, 15.0)

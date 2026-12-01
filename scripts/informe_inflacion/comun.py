@@ -123,3 +123,68 @@ def histograma(x, ancho: float, minimo: float, maximo: float) -> dict:
 
 def raiz(p: str | Path | None = None) -> Path:
     return Path(p) if p else Path(__file__).resolve().parents[2]
+
+
+# ---------------------------------------------------------------------------------------------
+# Medidas de tendencia (media podada, mediana) y outliers
+# ---------------------------------------------------------------------------------------------
+# Recortes (porcentaje del gasto que se descarta en la cola baja y en la alta):
+#   Cleveland (IPC, media podada 16%): 8 y 8.  Dallas (PCE): 24 y 31.  Boston, variante "extendida": 19 y 23.
+ESQUEMAS = {"p8_8": (0.08, 0.08), "p24_31": (0.24, 0.31), "p19_23": (0.19, 0.23)}
+
+
+def media_podada(x, w, a: float, b: float) -> float:
+    """Media ponderada sin el `a` inferior y el `b` superior del peso (recorte fraccionado en los bordes)."""
+    x = np.asarray(x, dtype=float)
+    w = np.asarray(w, dtype=float)
+    ok = ~(np.isnan(x) | np.isnan(w))
+    x, w = x[ok], w[ok]
+    if len(x) == 0 or w.sum() <= 0:
+        return float("nan")
+    o = np.argsort(x, kind="stable")
+    x, w = x[o], w[o] / w.sum()
+    ini = np.cumsum(w) - w
+    kept = np.clip(np.minimum(ini + w, 1 - b) - np.maximum(ini, a), 0, None)
+    return float((kept * x).sum() / kept.sum()) if kept.sum() > 0 else float("nan")
+
+
+def mediana_ponderada(x, w) -> float:
+    x = np.asarray(x, dtype=float)
+    w = np.asarray(w, dtype=float)
+    ok = ~(np.isnan(x) | np.isnan(w))
+    x, w = x[ok], w[ok]
+    if len(x) == 0:
+        return float("nan")
+    o = np.argsort(x, kind="stable")
+    x, w = x[o], w[o] / w.sum()
+    mid = np.cumsum(w) - w / 2
+    return float(np.interp(0.5, mid, x))
+
+
+def medidas_tendencia(x, w) -> dict:
+    """Media ponderada, mediana ponderada y medias podadas con los esquemas de ESQUEMAS."""
+    x = np.asarray(x, dtype=float)
+    w = np.asarray(w, dtype=float)
+    ok = ~(np.isnan(x) | np.isnan(w))
+    out = {"media": float((x[ok] * w[ok]).sum() / w[ok].sum()) if ok.any() else float("nan"), "mediana": mediana_ponderada(x, w)}
+    for k, (a, b) in ESQUEMAS.items():
+        out[k] = media_podada(x, w, a, b)
+    return out
+
+
+def outliers_tukey(x, w=None, k: float = 1.5) -> dict:
+    """Valores fuera de [Q1 - k*IQR, Q3 + k*IQR]: proporción en cantidad y en peso, y su peso en la media."""
+    x = np.asarray(x, dtype=float)
+    w = np.ones(len(x)) if w is None else np.asarray(w, dtype=float)
+    ok = ~(np.isnan(x) | np.isnan(w))
+    x, w = x[ok], w[ok] / w[ok].sum()
+    q1, q3 = np.percentile(x, [25, 75])
+    lo, hi = q1 - k * (q3 - q1), q3 + k * (q3 - q1)
+    alto, bajo = x > hi, x < lo
+    out = alto | bajo
+    media = float((w * x).sum())
+    sin = float((w[~out] * x[~out]).sum() / w[~out].sum()) if (~out).any() else float("nan")
+    return {"n": int(len(x)), "lim_inf": float(lo), "lim_sup": float(hi), "n_alto": int(alto.sum()), "n_bajo": int(bajo.sum()),
+            "pct_n": 100 * float(out.mean()), "pct_peso": 100 * float(w[out].sum()),
+            "pct_peso_alto": 100 * float(w[alto].sum()), "pct_peso_bajo": 100 * float(w[bajo].sum()),
+            "media": media, "media_sin": sin, "efecto_pp": media - sin if not np.isnan(sin) else float("nan")}

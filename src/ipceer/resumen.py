@@ -116,12 +116,31 @@ def proyeccion_mes(semanal: list[dict], mes: str) -> dict | None:
     }
 
 
+def _cobertura(cfg, ruta: str) -> dict:
+    """Parte de los días de cada período con archivo SEPA (dias_con_datos / dias_periodo del panel)."""
+    out = {}
+    if cfg is None:
+        return out
+    try:
+        import polars as pl
+        for f in cfg.ruta(ruta).glob("*.parquet"):
+            if f.stem[:2] != "20":
+                continue
+            r = pl.read_parquet(f, columns=["dias_con_datos", "dias_periodo"], n_rows=1).row(0)
+            if r[1]:
+                out[f.stem] = r[0] / r[1]
+    except Exception:
+        pass
+    return out
+
+
 def recortar_series(datos: dict, cfg=None) -> None:
     """Deja en las series del tablero solo el tramo publicado (desde INICIO_SEMANA / INICIO_MES), con
     base 100 en su primer período, y lo aplica también sobre un datos.json armado antes de este cambio."""
     INICIO_SEMANA, INICIO_MES = _inicio(cfg)
     if not INICIO_SEMANA and not INICIO_MES:
         return
+    cob = {"semanal": _cobertura(cfg, "panel_semanal"), "mensual": _cobertura(cfg, "panel_mensual")}
     for cods in (datos.get("series") or {}).values():
         for d in cods.values():
             if d.get("semanal"):
@@ -129,6 +148,21 @@ def recortar_series(datos: dict, cfg=None) -> None:
                 d["saltos"] = [x for x in d.get("saltos", []) if str(x.get("desde", [""])[0] if isinstance(x.get("desde"), list) else x.get("desde", "")) >= "2026-10"]
             if d.get("mensual"):
                 d["mensual"] = [x for x in d["mensual"] if x["mes"] >= INICIO_MES]
+            # D-81: un período con menos de la mitad de sus días relevados no sirve de base. Si está al
+            # principio se saca (la serie arranca en el primero completo); si está en el medio, la
+            # variación del período siguiente queda sin dato. Ej.: octubre de 2026 tiene 8 de 31 días,
+            # y noviembre contra esos 8 días daba la mitad de lo que suman sus semanas.
+            for k, clave in (("semanal", "semana"), ("mensual", "mes")):
+                xs = d.get(k) or []
+                c = cob[k]
+                while len(xs) > 1 and c.get(xs[0][clave], 1) < 0.5:
+                    xs = xs[1:]
+                    xs[0] = {**xs[0], "var": None}
+                for i in range(1, len(xs)):
+                    if c.get(xs[i - 1][clave], 1) < 0.5 and xs[i].get("var") is not None:
+                        xs[i] = {**xs[i], "var": None, "nota": f"{xs[i - 1][clave]} tiene menos de la mitad de sus días con datos"}
+                if k in d:
+                    d[k] = xs
             # base = 100 en el primer período publicado (semana 43 y octubre de 2026)
             for k in ("semanal", "mensual"):
                 xs = d.get(k) or []

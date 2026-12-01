@@ -941,6 +941,14 @@ el total no se presenta como nivel general.
   la corrida de las 13 h perdió la red a mitad de camino (58 tiendas en cero) y la del 28 se cortó en
   ese paso. GitHub relevó 65 de 66 tiendas (594 mil artículos). Se apaga el relevamiento en la PC
   (`indice.web.relevar_en_pc: false`); la PC sigue trayendo lo de GitHub. La ThinkPad queda para SEPA.
+- **D-81 (30/11/2026). Un período con menos de la mitad de sus días no sirve de base.** El panel
+  mensual de octubre de 2026 tiene 8 de 31 días (del 24 al 31: antes no hay paneles diarios). Con el
+  devengado, noviembre contra esos 8 días compara el promedio de noviembre con el nivel de fines de
+  octubre, y daba 0,51% en alimentos GBA cuando sus cuatro semanas encadenadas suman 0,94%. Regla: si
+  un período tiene menos de la mitad de sus días con datos, al principio de la serie se saca (la serie
+  arranca en el primero completo, base 100) y en el medio deja sin dato la variación del siguiente.
+  Noviembre queda como base y diciembre es la primera variación mensual. Lo mismo vale para las
+  semanas (la 43 tiene 2 de 7 días).
 - **D-68 (18/11/2026). Rotación sin ponderar.** Además de la parte de la canasta (ponderada) cuyos
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,
   contando cada precio igual (y cuántos son).

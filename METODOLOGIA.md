@@ -956,7 +956,8 @@ el total no se presenta como nivel general.
   mes anterior (nivel de su última semana contra su promedio: lo que el mes gana aunque los precios
   no se muevan) y el aumento del mes (el resto). El mes en curso aparece desde el primer día, aunque
   todavía no tenga días propios (entonces es todo arrastre). Gráfico: arrastre y aumento apilados,
-  total con un punto. Los PC suben ahora todos los paneles diarios que GitHub no tenga, para
+  total con un punto. Si el mes anterior está incompleto (D-81) y el mes tiene todas sus semanas, se
+  muestra su variación con las semanas encadenadas, en gris y rotulada (noviembre de 2026: 0,94%). Los PC suben ahora todos los paneles diarios que GitHub no tenga, para
   completar octubre si alguno lo guardó.
 - **D-68 (18/11/2026). Rotación sin ponderar.** Además de la parte de la canasta (ponderada) cuyos
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,

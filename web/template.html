@@ -39,6 +39,7 @@ a{color:var(--accent)}
 .brand{display:flex;align-items:baseline;align-self:center;gap:12px;flex-shrink:0}
 .logo{display:inline-block;width:102px;height:24px}
 .logo svg,.blogo svg,.glogo svg{display:block}
+.glogo svg{width:100%;height:100%}
 .blogo{display:inline-block;width:119px;height:28px}
 .brand>span:last-child{font-family:var(--mono);font-weight:700;font-size:31px;line-height:24px;height:24px;letter-spacing:-.01em;color:var(--ambar);border-left:1px solid var(--line2);padding-left:12px;display:inline-block}
 .tabs{display:flex;flex:1;min-width:0;overflow-x:auto;align-items:stretch;scrollbar-width:none;scroll-behavior:smooth}
@@ -113,10 +114,10 @@ details.info .pop{position:absolute;z-index:20;left:0;top:24px;width:320px;max-w
 td.compl{font-size:12px;color:var(--fg2);min-width:280px;white-space:normal}
 .muted{color:var(--muted)}
 .card .cap{font-size:12.5px;color:var(--muted);margin:0 0 10px}
-.card .src{font-size:12px;color:var(--muted);margin-top:auto;padding-top:10px;display:flex;justify-content:flex-start;align-items:baseline;gap:12px}
+.card .src{font-size:12px;color:var(--muted);margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 /* logo de los gráficos: a la izquierda de la fuente (order:-1, sin cambiar el orden del HTML) y más chico */
-.glogo{display:inline-block;flex-shrink:0;order:-1;width:48px;height:14px;color:#2840a5;--cursor:#d6810c}
-.glogo.glogo-ceer{width:32px;height:7.5px}
+.glogo{display:inline-block;flex-shrink:0;width:38px;height:9px;color:#2840a5;--cursor:#d6810c}
+.glogo.glogo-ceer{width:38px;height:9px}
 /* los gráficos ocupan todo el alto libre de su tarjeta (la fila se estira a la tarjeta más alta) */
 .chart[data-vacio]::after{content:attr(data-vacio);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);font-size:13px}
 .chart{position:relative;flex:1 0 auto;height:300px}.chart.tall{height:360px}.chart.short{height:220px}
@@ -313,7 +314,7 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
       <div class="grid">
         <div class="card s8">
           <h3>Variación mensual</h3>
-          <div class="legend"><span><i style="background:var(--accentbg);outline:1px solid var(--accent)"></i>Arrastre del mes anterior</span><span><i style="background:var(--bar)"></i>Aumento del mes</span><span><i style="background:var(--fg);border-radius:50%;width:8px;height:8px"></i>Total</span><span><i style="background:var(--ambar)"></i>Proyección del mes en curso</span></div>
+          <div class="legend"><span><i style="background:var(--accentbg);outline:1px solid var(--accent)"></i>Arrastre del mes anterior</span><span><i style="background:var(--bar)"></i>Aumento del mes</span><span><i style="background:var(--fg);border-radius:50%;width:8px;height:8px"></i>Total</span><span><i style="background:var(--resto)"></i>Semanas encadenadas (mes anterior incompleto)</span><span><i style="background:var(--ambar)"></i>Proyección del mes en curso</span></div>
           <div class="chart"><canvas id="c-men"></canvas></div>
           <div class="src">Media mensual de precios diarios. Fuente: elaboración propia en base a relevamiento web de precios.</div>
         </div>
@@ -778,7 +779,8 @@ const GLOGO=(()=>{ const sv=document.querySelector('.logo svg'); return `<svg xm
 /* las tarjetas con data-logo="ceer" (datos que no son del índice) llevan el logo ceer_ solo, sin "ip" */
 const CLOGO=document.querySelector('.logo svg').outerHTML;
 document.querySelectorAll('.card .src').forEach(e=>{ const t=document.createElement('span'); while(e.firstChild) t.appendChild(e.firstChild); e.appendChild(t);
-  const solo=e.closest('[data-logo="ceer"]'); e.insertAdjacentHTML('beforeend',solo?'<span class="glogo glogo-ceer" role="img" aria-label="CEER">'+CLOGO+'</span>':'<span class="glogo" role="img" aria-label="CEER">'+GLOGO+'</span>'); });
+  /* logo ceer_ abajo a la derecha, sobre la línea base de la fuente (estética CEER; el logo ipceer se discontinuó) */
+  e.insertAdjacentHTML('beforeend','<span class="glogo glogo-ceer" role="img" aria-label="CEER">'+CLOGO+'</span>'); });
 function baseOpts(extra={}){
   return Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:300},
     interaction:{mode:'index',intersect:false},
@@ -839,7 +841,12 @@ function mesesArrastre(s){
   const meses=[...new Set([...Object.keys(por),...(p?[p.mes]:[])])].sort();
   const out=[];
   meses.forEach(m=>{ const ws=por[m]||[], pw=por[prevMes(m)]||[];
-    if(pw.length<Math.ceil(semanasDelMes(prevMes(m))/2)) return;
+    if(pw.length<Math.ceil(semanasDelMes(prevMes(m))/2)){
+      /* el mes anterior está incompleto (D-81): no hay promedio contra el cual comparar ni arrastre;
+         si el mes tiene todas sus semanas, se muestra su variación con las semanas encadenadas */
+      const wv=ws.filter(x=>x.var!=null&&!x.parcial);
+      if(wv.length===semanasDelMes(m)&&wv.length) out.push({mes:m,arr:null,aum:null,tot:(wv.reduce((f,x)=>f*(1+x.var/100),1)-1)*100,enc:true,enCurso:false,proy:null,semanas:wv.length,semanasMes:wv.length});
+      return; }
     const prom=pw.reduce((a,x)=>a+x.indice,0)/pw.length, arr=(pw[pw.length-1].indice/prom-1)*100;
     const enCurso=!!(p&&p.mes===m&&(!men[m]||men[m].parcial||men[m].var==null));
     let tot=men[m]&&men[m].var!=null&&!men[m].parcial?men[m].var:null;
@@ -861,6 +868,7 @@ function renderMensual(){
   if(M.length) draw('c-men',{type:'bar',data:{labels,datasets:[
     {label:'Arrastre del mes anterior',data:M.map(x=>x.arr),backgroundColor:css('--accentbg'),borderColor:az,borderWidth:1,stack:'m',barPercentage:.55},
     {label:'Aumento del mes',data:M.map(x=>x.aum),backgroundColor:M.map(x=>x.enCurso?css('--bar2'):css('--bar')),borderColor:az,borderWidth:M.map(x=>x.enCurso?1:0),stack:'m',barPercentage:.55},
+    {label:'Semanas encadenadas (el mes anterior está incompleto)',data:M.map(x=>x.enc?x.tot:null),backgroundColor:css('--resto'),stack:'m',barPercentage:.55},
     {type:'line',label:'Total',stack:'t',data:M.map(x=>x.tot),showLine:false,pointStyle:'circle',pointRadius:5,pointHoverRadius:6,backgroundColor:css('--fg'),borderColor:css('--fg')},
     {type:'line',label:'Proyección',stack:'p',data:M.map(x=>x.proy),showLine:false,pointStyle:'rect',pointRadius:7,pointHoverRadius:8,backgroundColor:ac,borderColor:ac}
   ]},options:baseOpts({scales:{x:{stacked:true,grid:{display:false},ticks:{color:css('--muted')}},y:{stacked:true,grid:{color:css('--line')},border:{display:false},ticks:{font:{family:css('--mono'),size:11},color:css('--muted'),callback:v=>num(v,1)+'%'}}},
@@ -2112,10 +2120,10 @@ async function pngTarjeta(card){
   y+=20; x.drawImage(ch.canvas,PAD,y,CW,CH); y+=CH+20;
   box.style.width=prevW; box.style.height=prevH; ch.options.devicePixelRatio=prevDpr; ch.resize(); ch.update('none');
   if(lN.length){ x.fillStyle=fg; x.font=`400 15px ${sans}`; lN.forEach(l=>{ y+=15; x.fillText(l,PAD,y); y+=6; }); y+=10; }
-  /* fuente con el logo del ipceer a la izquierda, sobre la misma línea base */
-  const logo=await imgSvg(GLOGO.replace(/currentColor/g,'#2840a5').replace(/var\(--cursor[^)]*\)/g,'#d6810c'));
+  /* fuente a la izquierda y logo ceer_ a la derecha, sobre la misma línea base */
+  const logo=await imgSvg(CLOGO.replace(/currentColor/g,'#2840a5').replace(/var\(--cursor[^)]*\)/g,'#d6810c'));
   x.fillStyle=mu; x.font=`400 14px ${sans}`;
-  lF.forEach((l,i)=>{ y+=14; if(i===0&&logo) x.drawImage(logo,PAD,y-14,48,14); x.fillText(l,PAD+(logo?60:0),y); y+=5; });
+  lF.forEach((l,i)=>{ y+=14; if(i===lF.length-1&&logo) x.drawImage(logo,W-PAD-43,y-10,43,10); x.fillText(l,PAD,y); y+=5; });
   const nom=tit.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'grafico';
   await bajar(`ipceer-${nom}.png`,await aBlob(c));
 }

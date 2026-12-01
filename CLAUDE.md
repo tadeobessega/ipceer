@@ -26,12 +26,15 @@ python -m scripts.informe_inflacion.bajar_datos --destino DATOS          # >1 GB
 python -m scripts.informe_inflacion.armar_informe --datos DATOS --salida informes/NUEVO --embebido
 # con --cache DIR (indec.json e ipceer.json ya calculados) se saltea el cálculo (~40 s)
 ```
-Contenido: distribución y dispersión del INDEC y del IPCEER, valores más frecuentes, proporción de outliers (Tukey y umbrales
-fijos) y media podada / mediana tipo Fed (recortes de Dallas 24/31, Cleveland 8/8 y Boston 19/23), en `calc_tendencia.py`.
-La media podada solo tiene sentido entre componentes (divisiones, grupos, clases): precio por precio da 0 porque dos tercios no cambian.
-Estética: sistema de marca CEER (azul-600, ámbar, Cascadia Code + Inter, logo `ceer_` copiado del tablero, esquinas rectas,
-gráficos firmados con la fuente y el logo). Tipografías y logo en `scripts/informe_inflacion/assets/`; la fuente de verdad del
-sistema de diseño es el artifact https://claude.ai/artifact/91ATn5u7RbfrRyVtYn8yKs (tokens, informes, componentes).
+Contenido (acotado a pedido): Parte 1 INDEC (mapa de calor por división, dispersión entre divisiones, efecto de los outliers sobre el
+nivel general, nivel general contra mediana, dispersión por regiones, grupos por región, precios promedio de productos) y Parte 2 IPCEER
+(distribución de los precios que cambiaron, valores más frecuentes, cambios de precio semana a semana). Sin comparaciones INDEC contra
+IPCEER, sin media podada tipo Fed (el cálculo sigue en `calc_tendencia.py`) y sin aclaraciones largas.
+Estética: obligatorio seguir la skill `ceer-estetica` del sistema de marca (artifact https://claude.ai/artifact/91ATn5u7RbfrRyVtYn8yKs,
+archivo `project/skill-ceer/SKILL.md`; se baja con la herramienta Artifact, action read). Puntos que ya fallaron: un solo ancho de
+contenido (sin max-width en textos), sin volantas obvias, 24 px entre bloques, gráficos en pares del mismo alto (nunca un gráfico
+chico al lado de una tarjeta gigante), etiquetas de serie al final de la línea y sin leyenda, tarjetas de indicador con ▲/▼/=,
+botones "i" y "PNG" en cada gráfico, un solo ámbar, títulos descriptivos. Tipografías y logo en `scripts/informe_inflacion/assets/`.
 Requiere `polars pandas numpy scipy pyarrow xlrd openpyxl`. Las series del INDEC se bajan de indec.gob.ar
 (`serie_ipc_divisiones.csv`, `serie_ipc_aperturas.csv`, `sh_ipc_precios_promedio.xls`).
 

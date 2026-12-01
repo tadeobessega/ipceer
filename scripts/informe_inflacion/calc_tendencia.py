@@ -44,7 +44,8 @@ def tendencia_indec(piv: pd.DataFrame, pe_nac: pd.DataFrame, var_div: pd.DataFra
             continue
         t = medidas_tendencia(x, w)
         o = outliers_tukey(x, w)
-        filas.append({"mes": m, "general": float(v_m.get(m)), **t,
+        marcadas = [var_div.columns[i] for i in range(len(x)) if x[i] > o["lim_sup"] or x[i] < o["lim_inf"]]
+        filas.append({"mes": m, "general": float(v_m.get(m)), **t, "out_codigos": ",".join(marcadas),
                       "out_pct_n": o["pct_n"], "out_pct_peso": o["pct_peso"], "out_alto": o["pct_peso_alto"], "out_bajo": o["pct_peso_bajo"],
                       "out_efecto_pp": o["efecto_pp"], "out_lim_sup": o["lim_sup"], "out_lim_inf": o["lim_inf"], "out_n_alto": o["n_alto"], "out_n_bajo": o["n_bajo"]})
     df = pd.DataFrame(filas).set_index("mes")

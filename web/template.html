@@ -803,6 +803,15 @@ function renderKpis(){
   k.push(`<div class="kpi"><span>Precios relevados · ${ult?semLbl(ult):'última semana'}${ult&&ult.parcial?' (en curso)':''}</span><b>${ult&&ult.n!=null?nf(0).format(ult.n):'–'}</b>${ind(ult&&ult.n,prev&&prev.n,false,'la semana previa',0,'')}</div>`);
   k.push(`<div class="kpi"><span>Rotación · precios que cambiaron en la semana</span><b>${r1?pct(r1.cambia,1):'–'}</b>${ind(r1&&r1.cambia,r0&&r0.cambia,true,'la semana previa',1)}</div>`);
   k.push(`<div class="kpi"><span>Inflación de la semana · ${ult?semLbl(ult):''}${ult&&ult.parcial?' (en curso)':''}</span><b>${ult?pct(ult.var,2):'–'}</b>${ind(ult&&ult.var,prev&&prev.var,true,'la semana previa')}</div>`);
+  /* D-81: si el mes todavía no tiene ningún día con datos (la semana en curso arrancó en el mes previo),
+     no se muestra un "acumulado" que sería solo arrastre: se muestra el mes previo con sus semanas encadenadas */
+  const hasta=((D.diario||{}).hasta||String(D.generado||'').slice(0,10));
+  if(p&&hasta&&hasta<p.mes+'-01'){
+    const mp=(()=>{ const [a,m]=p.mes.split('-').map(Number); return m===1?(a-1)+'-12':a+'-'+String(m-1).padStart(2,'0'); })();
+    const ws=sem.filter(x=>x.mes===mp&&x.var!=null&&!x.parcial);
+    const acu=ws.length?(ws.reduce((f,x)=>f*(1+x.var/100),1)-1)*100:null;
+    k.push(`<div class="kpi"><span>${(s=>s[0].toUpperCase()+s.slice(1))(mesLargo(mp).split(' ')[0])} · ${ws.length} semanas encadenadas</span><b>${acu!=null?pct(acu,2):'–'}</b><small class="kind nd">${mesLargo(p.mes).split(' ')[0]} todavía sin días relevados</small></div>`);
+  } else
   k.push(`<div class="kpi"><span>Inflación acumulada del mes · ${p?mesLargo(p.mes):''}</span><b>${p?pct(p.relevado,2):'–'}</b>${ind(p&&p.relevado,mAnt&&mAnt.var,true,'todo '+(mAnt?mesLbl(mAnt.mes):'el mes previo'))}</div>`);
   k.push(`<div class="kpi"><span>Media móvil de 4 semanas · ${ult?semLbl(ult):''}${ult&&ult.parcial?' (en curso)':''}</span><b class="am">${ult?pct(ult.prom4,2):'–'}</b>${ind(ult&&ult.prom4,prev&&prev.prom4,true,'la semana previa')}</div>`);
   k.forEach((h,i)=>{ k[i]=h.replace(/<b class="am">–<\/b>/,'<b class="nd">sin datos aún</b>').replace(/<b>–<\/b>/,'<b class="nd">sin datos aún</b>'); });

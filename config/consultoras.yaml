@@ -11,6 +11,9 @@ x:
   - {usuario: inflargy, lector: inflargy}           # Infla Argy: alimentos y bebidas, semanal y cierre del mes
   - {usuario: CyT_Economia, lector: cyt}            # C&T: IPC mensual de GBA
   - {usuario: ipconlinebb, lector: ipconline}       # IPC Online: mensual de Bahía Blanca
+  - {usuario: Blueprices_, lector: blueprices}      # BluePrices: semanal (total y alimentos) y mensual, en línea
+  - {usuario: _equilibra, lector: equilibra}        # Equilibra: IPC mensual nacional
+  - {usuario: creebba, lector: creebba}             # CREEBBA: IPC mensual de Bahía Blanca
 
 # Cómo se nombra a cada consultora en la prensa (expresiones regulares). Una frase cuenta solo si
 # nombra a una sola de estas.
@@ -24,6 +27,7 @@ nombres:
   Invecq: ["\\bInvecq\\b"]
   FMyA: ["\\bFMyA\\b", "Fundación Mercado y Agro"]
   Infla Argy: ["\\bInfla ?Argy\\b"]
+  BluePrices: ["\\bBlue ?Prices\\b"]
 
 # Diarios con RSS de economía. Se respeta robots.txt (El Cronista lo prohíbe, por eso no está).
 prensa:

@@ -440,6 +440,18 @@ def test_consultoras_auto_tuits_y_prensa():
         "🛒Nuestro relevamiento de precios arroja suba del 0.7% en la cuarta semana de noviembre para una canasta de "
         "alimentos y bebidas en supermercados. En el mes la suba fue del 1.3%.", date(2026, 11, 27), "u")}
     assert f == {("semanal", "2026-W48"): 0.7, ("mensual", "2026-11"): 1.3}
+    f = {(x["medida"], x["rubro"], x["periodo"]): x["valor"] for x in LECTORES["blueprices"](
+        "📉 La inflación semanal en la cuarta semana de noviembre cerró en 0,11%, según nuestro relevamiento.", date(2026, 11, 30), "u")
+        + LECTORES["blueprices"]("📉 Inflación semanal de alimentos y bebidas no alcohólicas: 0,18% en la última semana de noviembre.",
+                                 date(2026, 12, 2), "u")
+        + LECTORES["blueprices"]("📊 En @Blueprices_ proyectamos una inflación de 1,84% para noviembre de 2026. Nuestro índice de alta "
+                                 "frecuencia registró una suba de 1,72%. Alimentos y bebidas no alcohólicas desaceleró del 2,29% en "
+                                 "octubre al 1,47% en noviembre.", date(2026, 12, 1), "u")}
+    assert f == {("semanal", "total", "2026-W48"): 0.11, ("semanal", "alimentos", "2026-W48"): 0.18,
+                 ("proyeccion_mensual", "total", "2026-11"): 1.84, ("mensual", "total", "2026-11"): 1.72,
+                 ("mensual", "alimentos", "2026-11"): 1.47}
+    assert [x["valor"] for x in LECTORES["equilibra"]("📍INFLACIÓN NOVIEMBRE 2026: 1,9% Según nuestros", date(2026, 12, 1), "u")] == [1.9]
+    assert [x["valor"] for x in LECTORES["creebba"]("🔎Inflación noviembre: 1,3% Informe completo", date(2026, 12, 2), "u")] == [1.3]
     nombres = {"LCG": [r"\bLCG\b"], "Analytica": [r"\bAnalytica\b"]}
     t = ("Según LCG, los alimentos subieron 0,3% en la tercera semana de noviembre. "
          "LCG y Analytica midieron 0,3% y 0,5% en la segunda semana de noviembre en alimentos.")

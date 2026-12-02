@@ -906,6 +906,10 @@ el total no se presenta como nivel general.
   2026 tiene cinco jueves). No cambia el método del índice.
   Ampliación (30/11/2026): lectores de C&T (IPC mensual de GBA), IPC Online (mensual de Bahía Blanca), cierre
   mensual de Infla Argy y "en el mes" de Econviews; datos de la 4.ª semana y de noviembre cargados con su tuit.
+  Ampliación (2/12/2026): BluePrices (relevamiento en línea que replica al INDEC: semanal total y alimentos,
+  mensual y proyección), Equilibra y CREEBBA con lector propio; FIEL de noviembre por tuit de M. Kanenguiser;
+  Invecq, Almaceneros de Córdoba y Analytica de noviembre por el tuit de Guille López (Cadena 3). El 1,8% que ese
+  tuit atribuye a EcoGo no reemplaza su proyección del RPM (1,9%, de su página): se espera el RPM de noviembre.
 - **D-75 (26/11/2026). Comparación con consultoras.** El "promedio de 4 semanas" que publican las
   consultoras es el acumulado de sus últimas 4 semanas: se compara con nuestras 4 semanas encadenadas (antes
   se comparaba con el promedio simple semanal, unas 4 veces menor). El tablero suma la inflación acumulada

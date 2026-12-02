@@ -233,12 +233,69 @@ def tuit_ipconline(t: str, pub: date, url: str) -> list[dict]:
                   f"IPC Online de {MESES[mes - 1]} (Bahía Blanca; cuenta en X; lectura automática)")]
 
 
+def tuit_blueprices(t: str, pub: date, url: str) -> list[dict]:
+    """BluePrices (relevamiento en línea que replica al INDEC): "La inflación semanal en la cuarta semana de
+    noviembre cerró en 0,11%", "Inflación semanal de alimentos y bebidas no alcohólicas: 0,18% en la última semana
+    de noviembre", "proyectamos una inflación de 1,84% para noviembre de 2026", "índice de alta frecuencia registró
+    una suba de 1,72%" y "Alimentos y bebidas no alcohólicas desaceleró del 2,29% en octubre al 1,47% en noviembre"."""
+    filas = []
+    nota = " (cuenta de BluePrices en X; lectura automática)"
+    m = re.search(r"inflación semanal en la " + _ORD + r" semana de " + _MES + r" cerró en\s+" + _NUM + r"\s?%", t, re.I)
+    if m:
+        mes = _mes(m.group(2)); per = semana(m.group(1), mes, _anio(mes, pub))
+        if per:
+            filas.append(_fila("BluePrices", per, "semanal", "total", "Nacional", _n(m.group(3)), pub, url,
+                               f"Inflación semanal, {m.group(1).lower()} semana de {MESES[mes - 1]}" + nota))
+    m = re.search(r"Inflación semanal de alimentos y bebidas no alcohólicas:\s*" + _NUM + r"\s?% en la " + _ORD + r" semana de " + _MES, t, re.I)
+    if m:
+        mes = _mes(m.group(3)); per = semana(m.group(2), mes, _anio(mes, pub))
+        if per:
+            filas.append(_fila("BluePrices", per, "semanal", "alimentos", "Nacional", _n(m.group(1)), pub, url,
+                               f"Alimentos y bebidas, {m.group(2).lower()} semana de {MESES[mes - 1]}" + nota))
+    m = re.search(r"proyectamos una inflación de\s+" + _NUM + r"\s?% para " + _MES + r"(?: de (\d{4}))?", t, re.I)
+    if m:
+        mes = _mes(m.group(2)); anio = int(m.group(3)) if m.group(3) else _anio(mes, pub)
+        filas.append(_fila("BluePrices", f"{anio}-{mes:02d}", "proyeccion_mensual", "total", "Nacional", _n(m.group(1)), pub, url,
+                           f"Proyección del IPC de {MESES[mes - 1]}" + nota))
+        a = re.search(r"índice de alta frecuencia registró una (?:suba|variación) de\s+" + _NUM + r"\s?%", t, re.I)
+        if a:
+            filas.append(_fila("BluePrices", f"{anio}-{mes:02d}", "mensual", "total", "Nacional", _n(a.group(1)), pub, url,
+                               f"Índice de alta frecuencia de {MESES[mes - 1]}" + nota))
+        b = re.search(r"Alimentos y bebidas no alcohólicas (?:desaceleró|aceleró|pasó) del?\s+" + _NUM + r"\s?% en " + _MES +
+                      r" al\s+" + _NUM + r"\s?% en " + _MES, t, re.I)
+        if b and _mes(b.group(4)) == mes:
+            filas.append(_fila("BluePrices", f"{anio}-{mes:02d}", "mensual", "alimentos", "Nacional", _n(b.group(3)), pub, url,
+                               f"Alimentos y bebidas no alcohólicas, {MESES[mes - 1]}" + nota))
+    return filas
+
+
+def tuit_equilibra(t: str, pub: date, url: str) -> list[dict]:
+    """"📍INFLACIÓN NOVIEMBRE 2026: 1,9%" (Equilibra, nacional)."""
+    m = re.search(r"INFLACI[ÓO]N " + _MES + r" (\d{4}):\s*" + _NUM + r"\s?%", t, re.I)
+    if not m:
+        return []
+    mes = _mes(m.group(1))
+    return [_fila("Equilibra", f"{m.group(2)}-{mes:02d}", "mensual", "total", "Nacional", _n(m.group(3)), pub, url,
+                  f"IPC de {MESES[mes - 1]} según su relevamiento (cuenta de Equilibra en X; lectura automática)")]
+
+
+def tuit_creebba(t: str, pub: date, url: str) -> list[dict]:
+    """"🔎Inflación noviembre: 1,3%" (CREEBBA, Bahía Blanca)."""
+    m = re.search(r"Inflación " + _MES + r":\s*" + _NUM + r"\s?%", t, re.I)
+    if not m:
+        return []
+    mes = _mes(m.group(1))
+    return [_fila("CREEBBA", f"{_anio(mes, pub)}-{mes:02d}", "mensual", "total", "Bahía Blanca", _n(m.group(2)), pub, url,
+                  f"IPC de Bahía Blanca de {MESES[mes - 1]} (cuenta de CREEBBA en X; lectura automática)")]
+
+
 def _varios(*fs):
     return lambda t, pub, url: [f for g in fs for f in g(t, pub, url)]
 
 
 LECTORES = {"ecogo": tuit_ecogo, "econviews": tuit_econviews, "analytica": tuit_analytica,
-            "inflargy": _varios(tuit_inflargy, tuit_inflargy_mes), "cyt": tuit_cyt, "ipconline": tuit_ipconline}
+            "inflargy": _varios(tuit_inflargy, tuit_inflargy_mes), "cyt": tuit_cyt, "ipconline": tuit_ipconline,
+            "blueprices": tuit_blueprices, "equilibra": tuit_equilibra, "creebba": tuit_creebba}
 
 
 # ---------------------------------------------------------------------------------------------

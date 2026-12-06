@@ -311,6 +311,9 @@ def actualizar(cfg: Config, desde_gh: bool = False) -> dict:
         except Exception as e:  # una fuente que falla no frena las demás
             log.warning("%s: %s", nombre, e)
             res[nombre] = {"error": str(e)}
+        # se guarda después de cada fuente: si el paso se corta por tiempo, queda lo que sí corrió
+        (cfg.ruta("resultados") / "otras_fuentes.json").write_text(
+            json.dumps(res | {"incompleta": True}, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     _base_regulados(cfg, res)
     (cfg.ruta("resultados") / "otras_fuentes.json").write_text(json.dumps(res, ensure_ascii=False, indent=1),
                                                                encoding="utf-8")

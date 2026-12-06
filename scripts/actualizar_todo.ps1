@@ -47,6 +47,20 @@ function Paso($nombre, [scriptblock]$bloque) {
   Log "   $($Pasos[$nombre])"
 }
 function Ipceer { & $Python -m ipceer.cli @args 2>&1 | AlLog }
+# Igual que Ipceer pero con tope de minutos: si se pasa (el cálculo se quedó sin memoria y quedó colgado
+# horas en las dos PC), se corta, queda "con errores" y la corrida sigue con lo demás
+function IpceerConTope([int]$minutos) {
+  $sal = Join-Path $env:TEMP "ipceer_paso_$PID.txt"
+  $p = Start-Process -FilePath $Python -ArgumentList (@("-m", "ipceer.cli") + $args) -WorkingDirectory $Repo -NoNewWindow -PassThru -RedirectStandardOutput $sal -RedirectStandardError "$sal.err"
+  $termino = $p.WaitForExit($minutos * 60000)
+  if (-not $termino) {
+    Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+  }
+  foreach ($f in @($sal, "$sal.err")) { if (Test-Path $f) { Get-Content $f | AlLog; Remove-Item $f -ErrorAction SilentlyContinue } }
+  if (-not $termino) { throw "se cortó: pasó el tope de $minutos minutos" }
+  $global:LASTEXITCODE = $p.ExitCode
+}
 
 # Registro de corridas: una línea por corrida en logs\corridas.csv (inicio, fin, origen, resultado).
 # Sirve para ver cuándo corrió, cuándo no, y qué paso falló. Lo usa la verificación de las 18 h.
@@ -136,7 +150,7 @@ Paso "Variantes de método" { Ipceer variantes }
 # semana, el domingo, o si se fuerza con IPCEER_CARRERA=1
 if ((Get-Date).DayOfWeek -eq "Sunday" -or $env:IPCEER_CARRERA -eq "1") { Paso "Carrera de métodos" { Ipceer carrera } }
 else { Log "Carrera de métodos: se corre los domingos." }
-Paso "Cálculo" { Ipceer calcular }
+Paso "Cálculo" { IpceerConTope 60 calcular }
 Paso "Tablero" { Ipceer sitio }
 Paso "Resumen" { Ipceer estado }
 

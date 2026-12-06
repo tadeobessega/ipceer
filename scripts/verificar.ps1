@@ -11,6 +11,13 @@ if (Test-Path "$Repo\logs\corridas.csv") { $filas = @(Import-Csv "$Repo\logs\cor
 $ok = @($filas | Where-Object { $_.resultado -eq "ok" })
 $enCurso = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*actualizar_todo.ps1*" }
 if ($ok.Count) { Anotar "Hoy hubo $($filas.Count) corrida(s), $($ok.Count) sin errores. No hace falta correr."; exit 0 }
+# una corrida de más de 8 horas está colgada (pasó con pip sin internet): se corta y se lanza una nueva
+$colgadas = @($enCurso | Where-Object { $_.CreationDate -and ((Get-Date) - $_.CreationDate).TotalHours -gt 8 })
+if ($colgadas.Count) {
+  foreach ($c in $colgadas) { Anotar "Corrida colgada (PID $($c.ProcessId), desde $($c.CreationDate)): se corta."; Stop-Process -Id $c.ProcessId -Force -ErrorAction SilentlyContinue }
+  Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*ipceer*" -and $_.Name -like "python*" -and ((Get-Date) - $_.CreationDate).TotalHours -gt 8 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  $enCurso = $null
+}
 if ($enCurso) { Anotar "Hay una corrida en curso (PID $($enCurso.ProcessId -join ', ')). No se lanza otra."; exit 0 }
 $motivo = if ($filas.Count) { "hoy hubo $($filas.Count) corrida(s) pero ninguna terminó bien: " + (($filas | ForEach-Object { "$($_.resultado) [$($_.pasos_con_errores)]" }) -join '; ') } else { "hoy no corrió ninguna vez" }
 Anotar "Se lanza la actualización: $motivo."

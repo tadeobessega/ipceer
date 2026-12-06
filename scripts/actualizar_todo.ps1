@@ -89,8 +89,12 @@ Paso "Entorno de Python y dependencias" {
   if (-not (Test-Path $Python)) {
     if (Get-Command py -ErrorAction SilentlyContinue) { py -3 -m venv "$Repo\.venv" 2>&1 | AlLog } else { python -m venv "$Repo\.venv" 2>&1 | AlLog }
   }
-  & $Python -m pip install --upgrade pip 2>&1 | AlLog
-  & $Python -m pip install -e ".[ponderadores]" 2>&1 | AlLog
+  # sin internet pip se queda colgado reintentando: con red caída se saltea (el entorno ya instalado sirve)
+  $enLinea = $true; try { [void][System.Net.Dns]::GetHostAddresses("pypi.org") } catch { $enLinea = $false }
+  if ($enLinea) {
+    & $Python -m pip install --upgrade pip --timeout 20 --retries 1 --disable-pip-version-check 2>&1 | AlLog
+    & $Python -m pip install -e ".[ponderadores]" --timeout 20 --retries 1 --disable-pip-version-check 2>&1 | AlLog
+  } else { Log "Sin internet (no se resuelve pypi.org): se saltea la actualización de dependencias." }
 }
 if (-not (Test-Path "$Repo\config\ponderadores_clase.csv")) {
   Paso "Ponderadores del INDEC" { & $Python scripts\extraer_ponderadores.py 2>&1 | AlLog }
@@ -128,7 +132,10 @@ if ($historico -or ($reglasPrevias.Trim() -eq $reglas)) {
   Paso "Consolidación de semanas y meses (todo: cambiaron las reglas)" { Ipceer consolidar --todos; if ($LASTEXITCODE -eq 0 -or $LASTEXITCODE -eq $null) { $reglas | Out-File -Encoding ascii $marcaReglas } }
 }
 Paso "Variantes de método" { Ipceer variantes }
-Paso "Carrera de métodos" { Ipceer carrera }
+# la carrera de métodos es larga (en la ThinkPad llegó a 11 horas y frenó todo lo demás): una vez por
+# semana, el domingo, o si se fuerza con IPCEER_CARRERA=1
+if ((Get-Date).DayOfWeek -eq "Sunday" -or $env:IPCEER_CARRERA -eq "1") { Paso "Carrera de métodos" { Ipceer carrera } }
+else { Log "Carrera de métodos: se corre los domingos." }
 Paso "Cálculo" { Ipceer calcular }
 Paso "Tablero" { Ipceer sitio }
 Paso "Resumen" { Ipceer estado }

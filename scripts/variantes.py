@@ -140,6 +140,9 @@ def main() -> None:
         ventana = ventana[-4:]
         if len(ventana) == 4:
             filas_q.append(quietos([m for m, _ in ventana], dict(ventana)))
+    if not filas_q:  # este nodo no tiene la base histórica (2016-2018): no hay nada que comparar
+        print(f"Variantes: no hay 4 meses seguidos de paneles entre {DESDE} y {HASTA} en este nodo; se saltea.")
+        return
     q = (pl.concat(filas_q).group_by("id_comercio", "id_bandera")
          .agg((pl.col("quietos") * pl.col("n")).sum() / pl.col("n").sum(), pl.col("n").sum()).sort("quietos", descending=True))
     malas = set(map(tuple, q.filter(pl.col("quietos") > args.umbral_quietos, pl.col("n") >= 500)

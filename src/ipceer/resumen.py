@@ -312,7 +312,7 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
     las aperturas: por división (o por clase en alimentos), por categoría del INDEC (núcleo, estacionales,
     regulados), por bienes y servicios, las clases que más empujaron para arriba y para abajo, y la
     difusión (qué parte de las clases subió). Lo que no explican las clases con precios propios va como
-    "Rubros sin precios propios", así cada apertura suma la variación publicada."""
+    "Rubros con dato mensual o modelo", así cada apertura suma la variación publicada."""
     from .categorias import bien_servicio, categoria
     NOM = {"NUC": "Núcleo", "EST": "Estacionales", "REG": "Regulados", "BIE": "Bienes", "SER": "Servicios"}
     out = {}
@@ -356,7 +356,7 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
                         items.sort(key=lambda x: -x["inc"])
                         res = tot - sum(x["inc"] for x in items)
                         if abs(res) >= 0.0005:
-                            items.append({"codigo": "otros", "nombre": "Rubros sin precios propios", "inc": round(res, 4), "var": None, "otros": True})
+                            items.append({"codigo": "otros", "nombre": "Rubros con dato mensual o modelo", "inc": round(res, 4), "var": None, "otros": True})
                         return items
 
                     if padre == "TOTAL":
@@ -397,7 +397,7 @@ def _inc_publicadas(inc: dict, series: dict) -> dict:
                         for ap in ("items", "categorias", "bys"):
                             o = next((x for x in f[ap] if x.get("otros")), None)
                             if o is None:
-                                o = {"codigo": "otros", "nombre": "Rubros sin precios propios", "inc": 0.0, "var": None, "otros": True}
+                                o = {"codigo": "otros", "nombre": "Rubros con dato mensual o modelo", "inc": 0.0, "var": None, "otros": True}
                                 f[ap].append(o)
                             o["inc"] = round(o["inc"] + d, 4)
                 frecs[frec] = filas

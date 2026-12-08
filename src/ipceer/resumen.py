@@ -316,7 +316,7 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
             continue
         df = df.sort("periodo")
         for reg in (NACIONAL, "GBA"):
-            for padre, filtro in (("TOTAL", (pl.col("nivel") == "division")),
+            for padre, filtro in (("TOTAL", (pl.col("nivel") == "clase")),
                                   ("01", (pl.col("nivel") == "clase") & pl.col("codigo").str.starts_with("01."))):
                 comp = (df.filter(pl.col("region") == reg, filtro)
                         .with_columns(pl.col("indice").shift(1).over("codigo").alias("_prev"))
@@ -325,6 +325,14 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
                     continue
                 comp = comp.with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w"))
                 comp = comp.with_columns((pl.col("_w") / pl.col("_w").sum().over("periodo") * pl.col("var_pct")).alias("inc"))
+                if padre == "TOTAL":
+                    # por división: suma de las incidencias de sus clases (las divisiones no traen ponderación propia)
+                    div = df.filter(pl.col("region") == reg, pl.col("nivel") == "division").select(
+                        "periodo", "codigo", *[c for c in ("nombre",) if c in df.columns], pl.col("var_pct").alias("_vd"))
+                    comp = (comp.with_columns(pl.col("codigo").str.slice(0, 2).alias("_div"))
+                            .group_by("periodo", "_div").agg(pl.col("inc").sum(), *([pl.col("parcial").any()] if "parcial" in comp.columns else []))
+                            .rename({"_div": "codigo"}).join(div, on=["periodo", "codigo"], how="left")
+                            .with_columns(pl.col("_vd").alias("var_pct")).filter(pl.col("var_pct").is_not_null()))
                 filas = []
                 for per in comp["periodo"].unique().sort().to_list()[-n:]:
                     g = comp.filter(pl.col("periodo") == per).sort("inc", descending=True)

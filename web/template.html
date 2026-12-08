@@ -879,7 +879,12 @@ document.addEventListener('click',ev=>{ const b=ev.target.closest('#seg-inc butt
 /* D-84: categorías del INDEC y bienes y servicios, del nivel general de la región elegida */
 function renderCategorias(){
   const R=D.series[st.reg]||{};
-  const linea=(ids,id,cols)=>{
+  const linea=(ids0,id,cols0)=>{
+    const con=ids0.map(c=>((R[c]||{}).semanal||[]).some(x=>x.var!=null)), ids=ids0.filter((_,i)=>con[i]), cols=cols0.filter((_,i)=>con[i]);
+    const card=document.getElementById(id).closest('.card'); let nota=card.querySelector('.nota-sin'); const faltan=ids0.filter((_,i)=>!con[i]&&R[ids0[i]]);
+    if(faltan.length){ if(!nota){ nota=document.createElement('p'); nota.className='cap nota-sin'; card.querySelector('.chart').before(nota); }
+      nota.textContent=faltan.map(c=>{ const m=((R[c]||{}).mensual||[]).filter(x=>x.var!=null).pop(); return `${SERIES[c]}: sin variación semanal (se relevan por mes)`+(m?`; ${mesLbl(m.mes)}${m.parcial?' (en curso)':''}: ${num(m.var,2)}%`:'')+'.'; }).join(' '); }
+    else if(nota) nota.remove();
     const ss=ids.map(c=>(R[c]||{}).semanal||[]), sem=[...new Set(ss.flat().map(x=>x.semana))].sort();
     if(!sem.length){ sinDatos(id,'Se calcula desde la próxima corrida del índice.'); return; }
     const o=baseOpts({layout:{padding:{right:110}},scales:{x:axX(),y:axY(v=>num(v,1)+'%')}}); o.plugins.etiquetasFinales={on:true};

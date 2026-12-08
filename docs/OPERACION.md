@@ -108,3 +108,5 @@ otros ya están haciendo el trabajo, no hace falta "pasarle la posta".
   597bae9a-788b-43d7-8417-4fbdf866a44c (compartido en modo público: `shared_live: public`).
 - Rama de datos: `datos-base` (worktree aparte).
 - Commits con la atribución que pida el entorno; nunca subir secretos.
+
+- 2026-12-08: el cálculo del tablero en GitHub pasó los 30 minutos (más semanas y fuentes; el checkout de `datos-base` ya tarda unos 24). Tope del cálculo subido a 45 minutos y el del trabajo a 100.

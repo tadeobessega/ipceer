@@ -34,10 +34,13 @@ if (-not $code -and (Test-Path "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin
 if ($code) { & $code --install-extension julialang.language-julia --force } else { Write-Host "No encontre VS Code: instala la extension Julia desde VS Code." }
 
 Write-Host "Preparando el proyecto (bajar paquetes, unos minutos)..."
-& $julia --project="$aqui" -e "using Pkg; Pkg.instantiate(); Pkg.precompile(); println(""PAQUETES LISTOS"")"
-Write-Host "Corriendo los modelos..."
+$salida = Join-Path $aqui "julia_salida.txt"
 Push-Location $aqui
-& $julia --project="$aqui" modelos_rubros.jl
+& $julia --project="$aqui" preparar.jl *> $salida
+Get-Content $salida -Tail 5
+Write-Host "Corriendo los modelos..."
+& $julia --project="$aqui" modelos_rubros.jl *>> $salida
+Get-Content $salida -Tail 40
 Pop-Location
 Write-Host "FIN"
 Stop-Transcript | Out-Null

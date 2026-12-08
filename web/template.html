@@ -287,7 +287,7 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
     <div class="hero">
       <div>
         <div class="eyebrow">Precios de supermercados de todo el país (SEPA) <span id="fecha-hero"></span></div>
-        <h1>Inflación semanal de bienes</h1>
+        <h1 id="titulo-pag">Inflación semanal de alimentos</h1>
                 <p class="lead">Medimos todos los días los precios que los grandes supermercados informan a la Secretaría de Comercio (base SEPA, más de 70.000 productos) y, desde noviembre de 2026, los de tiendas en línea de ropa, calzado, hogar y farmacias, y los agregamos con la canasta del IPC del INDEC. Suma tarifas y cuotas de prepagas por norma, y estima restaurantes y educación con un modelo. Todavía no es un IPC completo: falta parte de los servicios (ver Metodología). Alimentos sale solo de los supermercados.</p>
         <p class="note" id="hero-note"></p>
       </div>
@@ -305,6 +305,12 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
           <div class="chart tall"><canvas id="c-sem"></canvas></div>
           <div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Semanas ISO; cada semana se asigna al mes en que cae su jueves.</div>
         </div>
+        <div class="card s6"><h3>Variación semanal por categoría</h3><p class="cap">Núcleo, estacionales y regulados con la clasificación del INDEC, aplicada a cada clase del IPC.</p><div class="chart short"><canvas id="c-cat"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios y clasificación del INDEC.</div></div>
+        <div class="card s12"><h3><span id="t-inc">Qué explica la variación</span>
+            <span class="seg" id="seg-inc"><button data-v="semanal" aria-pressed="true">Semanal</button><button data-v="mensual" aria-pressed="false">Mensual</button></span></h3>
+          <p class="cap" id="inc-cap"></p><div class="chart tall"><canvas id="c-inc"></canvas></div>
+          <div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Incidencia: cuántos puntos porcentuales de la variación aporta cada rubro (peso en la canasta por su nivel y su variación); suman la variación total.</div></div>
+        <div class="card s6"><h3>Variación semanal de bienes y servicios</h3><p class="cap">Bienes y servicios según la clasificación de consumo de Naciones Unidas (CCIF).</p><div class="chart short"><canvas id="c-bys"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios.</div></div>
       </div>
     </section>
 
@@ -712,7 +718,7 @@ const diaLbl = s => { const d=new Date(s+'T12:00:00'); return d.getDate()+' '+ME
 const semLbl = s => diaLbl(s.desde)+'–'+diaLbl(s.hasta);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const SERIES = {TOTAL:'Nivel general (bienes relevados)','01':'Alimentos y bebidas no alcohólicas','02':'Bebidas alcohólicas y tabaco','05':'Equipamiento y mantenimiento del hogar','09':'Recreación y cultura','12':'Bienes y servicios varios'};
+const SERIES = {TOTAL:'Nivel general',NUC:'Núcleo',EST:'Estacionales',REG:'Regulados',BIE:'Bienes',SER:'Servicios','01':'Alimentos y bebidas no alcohólicas','02':'Bebidas alcohólicas y tabaco','05':'Equipamiento y mantenimiento del hogar','09':'Recreación y cultura','12':'Bienes y servicios varios'};
 /* la página arranca siempre en alimentos de GBA, semanal (lo que se difunde); el nivel general queda a un clic */
 const st = {reg:'GBA', ser:'01', semModo:'s'};
 if(!(((D.series||{}).GBA||{})['01'])){ st.reg='Nacional'; st.ser='TOTAL'; }
@@ -817,6 +823,39 @@ function renderKpis(){
 }
 
 /* ---------- semanal ---------- */
+/* D-85: incidencias (factores que explican la variación): divisiones para el nivel general, clases para alimentos */
+let _incFrec='semanal';
+function renderIncidencias(){
+  const reg=st.reg==='GBA'?'GBA':'Nacional', padre=st.ser==='01'?'01':'TOTAL';
+  const L=(((D.incidencias||{})[reg]||{})[padre]||{})[_incFrec]||[];
+  document.querySelectorAll('#seg-inc button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===_incFrec)));
+  const cap=document.getElementById('inc-cap');
+  if(!L.length){ cap.textContent=''; sinDatos('c-inc','Se calcula desde la próxima corrida del índice.'); return; }
+  const u=L.filter(x=>!x.parcial).pop()||L[L.length-1];
+  const per=_incFrec==='semanal'?semS(u.periodo)+' ('+diaLbl(lunesISO(u.periodo).toISOString().slice(0,10))+' en adelante)':mesLbl(u.periodo);
+  const tot=u.items.reduce((a,x)=>a+x.inc,0);
+  cap.textContent=(padre==='01'?'Alimentos':'Nivel general')+(reg==='GBA'?' GBA':' nacional')+', '+per+(u.parcial?' (en curso)':'')+': variación de '+pct(tot,2)+'. Aporte de cada '+(padre==='01'?'clase':'división')+', en puntos porcentuales'+(st.reg!==reg?' (se muestra '+reg+': las incidencias se calculan para el país y GBA)':'')+'.';
+  const it=u.items.slice().sort((a,b)=>Math.abs(b.inc)-Math.abs(a.inc)), top=it.slice(0,10), resto=it.slice(10).reduce((a,x)=>a+x.inc,0);
+  const filas=top.concat(it.length>10?[{nombre:'Resto',inc:resto,resto:true}]:[]).sort((a,b)=>b.inc-a.inc);
+  draw('c-inc',{type:'bar',data:{labels:filas.map(x=>x.nombre),datasets:[{label:'Incidencia (pp)',data:filas.map(x=>x.inc),
+    backgroundColor:filas.map(x=>x.resto?css('--resto'):(x.inc<0?css('--neg'):css('--accent')))}]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{backgroundColor:'#111',cornerRadius:0,bodyFont:{family:css('--mono')},callbacks:{label:c=>{const x=filas[c.dataIndex]; return ' '+num(x.inc,3)+' pp'+(x.var!=null?' (variación '+pct(x.var,2)+')':'');}}}},
+      scales:{x:{grid:{color:css('--line')},border:{display:false},ticks:{font:{family:css('--mono'),size:11},color:css('--muted'),callback:v=>num(v,2)}},y:{grid:{display:false},ticks:{color:css('--fg'),font:{size:12}}}}})});
+}
+document.addEventListener('click',ev=>{ const b=ev.target.closest('#seg-inc button'); if(!b) return; _incFrec=b.dataset.v; renderIncidencias(); });
+/* D-84: categorías del INDEC y bienes y servicios, del nivel general de la región elegida */
+function renderCategorias(){
+  const R=D.series[st.reg]||{};
+  const linea=(ids,id,cols)=>{
+    const ss=ids.map(c=>(R[c]||{}).semanal||[]), sem=[...new Set(ss.flat().map(x=>x.semana))].sort();
+    if(!sem.length){ sinDatos(id,'Se calcula desde la próxima corrida del índice.'); return; }
+    const o=baseOpts({layout:{padding:{right:110}},scales:{x:axX(),y:axY(v=>num(v,1)+'%')}}); o.plugins.etiquetasFinales={on:true};
+    draw(id,{type:'line',data:{labels:sem.map(semS),datasets:ids.map((c,i)=>({label:SERIES[c],data:sem.map(w=>{const x=ss[i].find(y=>y.semana===w); return x?x.var:null;}),
+      borderColor:cols[i],backgroundColor:cols[i],borderWidth:c==='TOTAL'?3:2,pointRadius:3,spanGaps:false}))},options:o});
+  };
+  linea(['TOTAL','NUC','EST','REG'],'c-cat',[css('--ambar'),css('--accent'),css('--cian')||'#138282',css('--resto')]);
+  linea(['BIE','SER'],'c-bys',[css('--accent'),css('--ambar')]);
+}
 function renderSemanal(){
   const sem=(serie().semanal||[]).filter(x=>x.var!=null), m=st.semModo==='m';
   document.getElementById('t-sem').textContent = m ? 'Variación semanal mensualizada' : 'Variación semanal';
@@ -2456,8 +2495,10 @@ function renderEmpalme(){
 }
 function render(){
   const tab=document.querySelector('.tabs button[aria-selected="true"]').dataset.tab;
+  /* el título sigue al índice elegido: alimentos (división 01) o general (cualquier otro) */
+  const h=document.getElementById('titulo-pag'); if(h) h.textContent=st.ser==='01'?'Inflación semanal de alimentos':(st.ser==='TOTAL'?'Inflación semanal general':'Inflación semanal: '+(SERIES[st.ser]||st.ser).toLowerCase());
   renderKpis();
-  if(tab==='res'){ renderSemanal(); renderMensual(); }
+  if(tab==='res'){ renderSemanal(); renderCategorias(); renderIncidencias(); renderMensual(); }
   if(tab==='rot') renderRot();
   if(tab==='rub'){ renderRubros(); renderRegu(); renderReales(); renderPrepagas(); renderFre(); renderComb(); }
   if(tab==='ser'){ renderTablaSemanal(); renderDia(); renderEmpalme(); renderTablaMensual(); }

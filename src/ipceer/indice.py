@@ -445,6 +445,10 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
     elem = elem.join(pond.select("codigo", "region", "ponderacion"), on=["codigo", "region"], how="left").with_columns(
         pl.col("ponderacion").fill_null(0.0), pl.col("codigo").str.slice(0, 2).alias("division"),
         pl.col("codigo").str.slice(0, 4).alias("grupo"))
+    # D-84: categorías del INDEC (núcleo, estacionales, regulados) y bienes y servicios
+    from .categorias import bien_servicio, categoria
+    elem = elem.with_columns(pl.col("codigo").map_elements(categoria, return_dtype=pl.Utf8).alias("categoria"),
+                             pl.col("codigo").map_elements(bien_servicio, return_dtype=pl.Utf8).alias("bys"))
     parcial = elem.group_by("periodo").agg(pl.col("parcial").any(), pl.col("tramo").first())
 
     def agregar(df: pl.DataFrame, por: list[str]) -> pl.DataFrame:
@@ -473,6 +477,10 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
         agregar(elem, ["periodo", "region", "grupo"]).rename({"grupo": "codigo"})
         .with_columns(pl.lit("grupo").alias("nivel")),
         agregar(elem, ["periodo", "region"]).with_columns(pl.lit("TOTAL").alias("codigo"), pl.lit("total").alias("nivel")),
+        agregar(elem, ["periodo", "region", "categoria"]).rename({"categoria": "codigo"})
+        .with_columns(pl.lit("categoria").alias("nivel")),
+        agregar(elem, ["periodo", "region", "bys"]).rename({"bys": "codigo"})
+        .with_columns(pl.lit("categoria").alias("nivel")),
     ], how="diagonal")
 
     eslabones = regional.select("periodo", "region", "nivel", "codigo", "_rel", "_w", "ponderacion", "n_productos")
@@ -534,6 +542,8 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
             pl.when(pl.col("nivel") == "total").then(pl.lit("Bienes relevados (total)"))
             .when(pl.col("nivel") == "division").then(pl.col("codigo").replace_strict(nombres_div, default=""))
             .when(pl.col("nivel") == "grupo").then(pl.col("codigo").replace_strict(nombres, default=""))
+            .when(pl.col("nivel") == "categoria").then(pl.col("codigo").replace_strict(
+                {"NUC": "Núcleo", "EST": "Estacionales", "REG": "Regulados", "BIE": "Bienes", "SER": "Servicios"}, default=""))
             .otherwise(pl.col("codigo").replace_strict(nombres, default="")).alias("nombre"),
         )
         .join(
@@ -555,7 +565,8 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
             pl.when(pl.col("salto")).then(None).otherwise(pl.col("var_pct")).alias("var_pct"),
         )
         .select("periodo", "region", "nivel", "codigo", "nombre", "indice", "var_pct",
-                "var_interanual_pct", "n_productos", "parcial", "salto", "periodo_anterior", "var_salto_pct", "tramo")
+                "var_interanual_pct", "n_productos", "parcial", "salto", "periodo_anterior", "var_salto_pct", "tramo",
+                "ponderacion")
         .with_columns(pl.col("indice", "var_pct", "var_interanual_pct", "var_salto_pct").round(4))
     )
 

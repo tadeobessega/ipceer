@@ -177,27 +177,37 @@ def recortar_series(datos: dict, cfg=None) -> None:
     ic = (cfg["indice"] if cfg is not None else {}) or {}
     ng_s, ng_m = ic.get("nivel_general_desde_semana", ""), ic.get("nivel_general_desde_mes", "")
     for cods in (datos.get("series") or {}).values():
-        d = cods.get("TOTAL")
-        if not d:
-            continue
-        if ng_s:
-            d["semanal"] = [x for x in d.get("semanal") or [] if x["semana"] >= ng_s]
-        if ng_m:
-            d["mensual"] = [x for x in d.get("mensual") or [] if x["mes"] >= ng_m]
-            if (d.get("proyeccion") or {}).get("mes", "9999") < ng_m:
-                d["proyeccion"] = None
-        for k in ("semanal", "mensual"):
-            xs = d.get(k) or []
-            if xs and xs[0].get("indice"):
-                b = xs[0]["indice"]
-                for x in xs:
-                    if x.get("indice") is not None:
-                        x["indice"] = round(x["indice"] / b * 100, 4)
+        for cod_ng in ("TOTAL", "NUC", "EST", "REG", "BIE", "SER"):  # D-84: las categorías siguen al nivel general
+            d = cods.get(cod_ng)
+            if not d:
+                continue
+            if ng_s:
+                d["semanal"] = [x for x in d.get("semanal") or [] if x["semana"] >= ng_s]
+            if ng_m:
+                d["mensual"] = [x for x in d.get("mensual") or [] if x["mes"] >= ng_m]
+                if (d.get("proyeccion") or {}).get("mes", "9999") < ng_m:
+                    d["proyeccion"] = None
+            for k in ("semanal", "mensual"):
+                xs = d.get(k) or []
+                if xs and xs[0].get("indice"):
+                    b = xs[0]["indice"]
+                    for x in xs:
+                        if x.get("indice") is not None:
+                            x["indice"] = round(x["indice"] / b * 100, 4)
     # los datos originales del nivel general (dot plot de consultoras) siguen la misma regla
     if ng_s:
         for cods in (datos.get("originales") or {}).values():
             if isinstance(cods.get("TOTAL"), dict):
                 cods["TOTAL"] = {w: v for w, v in cods["TOTAL"].items() if w >= ng_s}
+
+
+def _seguro(f, defecto=None):
+    try:
+        return f()
+    except Exception as e:  # un extra que falla no frena el tablero
+        import logging
+        logging.getLogger(__name__).warning("Extra del tablero: %s", e)
+        return defecto if defecto is not None else {}
 
 
 def _limpio(x):
@@ -227,7 +237,8 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
     regiones = [NACIONAL, *REGIONES]
     if semanal is not None:
         for reg in regiones:
-            for niv, cod in [("total", "TOTAL"), *[("division", c) for c in ("01", "02", "05", "09", "12")]]:
+            for niv, cod in [("total", "TOTAL"), *[("division", c) for c in ("01", "02", "05", "09", "12")],
+                             *[("categoria", c) for c in ("NUC", "EST", "REG", "BIE", "SER")]]:
                 s = semanal.filter(pl.col("region") == reg, pl.col("nivel") == niv, pl.col("codigo") == cod)
                 if s.height:
                     series.setdefault(reg, {})[cod] = {"semanal": serie_semanal(s), "saltos": saltos(s, "semanal")}
@@ -235,7 +246,7 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
         for reg in regiones:
             for cod in list(series.get(reg, {})) or ["TOTAL"]:
                 s = mensual.filter(pl.col("region") == reg, pl.col("codigo") == cod,
-                                   pl.col("nivel") == ("total" if cod == "TOTAL" else "division")).sort("periodo")
+                                   pl.col("nivel") == ("total" if cod == "TOTAL" else "categoria" if cod in ("NUC", "EST", "REG", "BIE", "SER") else "division")).sort("periodo")
                 if s.height:
                     series.setdefault(reg, {}).setdefault(cod, {})["saltos_mensual"] = saltos(s, "mensual")
                     series.setdefault(reg, {}).setdefault(cod, {})["mensual"] = [
@@ -278,6 +289,7 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
         "nombres": nombres,
         "series": series,
         "rubros": rubros,
+        "incidencias": _seguro(lambda: incidencias(semanal, mensual)),
         "cobertura": cobertura.to_dicts() if cobertura is not None else [],
         "ponderadores": {
             "region": [{"region": k, "ponderacion": v} for k, v in ponderadores_region(cfg).items()],
@@ -291,6 +303,37 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
             "relativo_min": cfg["limpieza"]["relativo_min"], "relativo_max": cfg["limpieza"]["relativo_max"],
             "radio_gba_km": cfg["regiones"]["radio_gba_km"]},
     })
+
+
+def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_sem: int = 8, n_mes: int = 6) -> dict:
+    """D-85: factores que explican cada variación. Incidencia de cada componente en la variación del
+    agregado (pp): peso en la canasta x nivel del período anterior x variación, sobre la suma de pesos
+    x niveles de los componentes con datos (la misma fórmula del Laspeyres encadenado, así suman la
+    variación del agregado). Nivel general: por división; alimentos: por clase."""
+    out = {}
+    for frec, df, n in (("semanal", semanal, n_sem), ("mensual", mensual, n_mes)):
+        if df is None or not {"ponderacion", "indice", "var_pct", "nivel"} <= set(df.columns):
+            continue
+        df = df.sort("periodo")
+        for reg in (NACIONAL, "GBA"):
+            for padre, filtro in (("TOTAL", (pl.col("nivel") == "division")),
+                                  ("01", (pl.col("nivel") == "clase") & pl.col("codigo").str.starts_with("01."))):
+                comp = (df.filter(pl.col("region") == reg, filtro)
+                        .with_columns(pl.col("indice").shift(1).over("codigo").alias("_prev"))
+                        .filter(pl.col("var_pct").is_not_null(), pl.col("_prev").is_not_null()))
+                if not comp.height:
+                    continue
+                comp = comp.with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w"))
+                comp = comp.with_columns((pl.col("_w") / pl.col("_w").sum().over("periodo") * pl.col("var_pct")).alias("inc"))
+                filas = []
+                for per in comp["periodo"].unique().sort().to_list()[-n:]:
+                    g = comp.filter(pl.col("periodo") == per).sort("inc", descending=True)
+                    filas.append({"periodo": per, "parcial": bool(g["parcial"].any()) if "parcial" in g.columns else False,
+                                  "items": [{"codigo": r["codigo"], "nombre": r.get("nombre") or r["codigo"],
+                                             "inc": round(r["inc"], 4), "var": round(r["var_pct"], 3)}
+                                            for r in g.iter_rows(named=True)]})
+                out.setdefault(reg, {}).setdefault(padre, {})[frec] = filas
+    return out
 
 
 def canasta_cobertura(cfg) -> list[dict]:

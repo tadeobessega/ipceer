@@ -224,6 +224,12 @@ def test_indicadores_y_hilo(cfg):
     assert cba and min(cba, key=lambda c: c["costo"])["cadena"] == "Mayorista Cinco"
     # hilo
     datos = resumen.armar_datos(cfg, None, sem["indices"], sem["cobertura"], indicadores=ind)
+    # D-84 y D-85: categorías e incidencias; las incidencias suman la variación del agregado
+    nac = datos["series"]["Nacional"]
+    assert {"NUC", "BIE"} <= set(nac)
+    inc = datos["incidencias"]["Nacional"]["TOTAL"]["semanal"][-1]
+    tot = next(x for x in nac["TOTAL"]["semanal"] if x["semana"] == inc["periodo"])["var"]
+    assert sum(i["inc"] for i in inc["items"]) == pytest.approx(tot, abs=0.02)
     h = hilo.armar(cfg, datos, sem["indices"], datos["indicadores"])
     assert h["tuits"][0]["texto"].startswith("El ipceer midió una inflación semanal de bienes del ")
     assert "—" not in "".join(t["texto"] for t in h["tuits"])

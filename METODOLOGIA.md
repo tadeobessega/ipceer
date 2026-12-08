@@ -1089,6 +1089,18 @@ cada uno en la pestaña Metodología del tablero.
   hace falta entrar al servidor para mantenerlo: cada corrida baja el código nuevo de `main`. Si el
   portal también lo rechaza, el servidor queda para cálculo y scrapers (siguiente paso).
 
+- **D-84 (08/12/2026). Núcleo, estacionales y regulados; bienes y servicios.** Cada clase del IPC se
+  asigna a la categoría del INDEC de la mayoría de su gasto (`categorias.py`): estacionales (frutas,
+  verduras, prendas de vestir, transporte aéreo, paquetes turísticos, hoteles), regulados (tabaco, agua,
+  electricidad y gas, prepagas, combustibles, transporte público, correo, telefonía, educación formal) y
+  núcleo (el resto). Bienes y servicios siguen la CCIF (electricidad, gas y agua son bienes). Se agregan
+  igual que el nivel general (Laspeyres encadenado con los ponderadores de la canasta) y arrancan con él
+  (semana 47 de 2026). Es una aproximación: el INDEC clasifica por producto, no por clase.
+- **D-85 (08/12/2026). Factores que explican la variación (incidencias).** Para el nivel general (por
+  división) y para alimentos (por clase), en el país y en GBA, semanal y mensual: incidencia = peso en la
+  canasta x nivel del período anterior x variación, sobre la suma de pesos x niveles de los componentes
+  con datos. Es la misma fórmula del índice, así que las incidencias suman la variación del agregado.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

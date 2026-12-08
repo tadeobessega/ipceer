@@ -1065,6 +1065,13 @@ cada uno en la pestaña Metodología del tablero.
   C, un servidor gratuito de Oracle Cloud (hoy 2 procesadores y 12 GB, con riesgo de que lo
   recuperen si está inactivo); D, otras máquinas como recolectoras.
 
+- **D-83 (07/12/2026). Tercer nodo en Oracle Cloud (opción C de la sección 8).** Un servidor gratuito
+  (Ampere A1, Ubuntu, región San Pablo) con `scripts/nodo_oracle.sh`: trae el código, prueba si el
+  portal de SEPA le responde (a GitHub y a la nube de Claude les da 403), baja y procesa SEPA, sube
+  zips y paneles que falten y deja `estado_oracle.json` en el release con el final del registro. No
+  hace falta entrar al servidor para mantenerlo: cada corrida baja el código nuevo de `main`. Si el
+  portal también lo rechaza, el servidor queda para cálculo y scrapers (siguiente paso).
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

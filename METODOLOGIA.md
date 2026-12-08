@@ -967,6 +967,23 @@ el total no se presenta como nivel general.
   precios cambiaron, subieron y bajaron, se publica la parte de los precios relevados que cambió,
   contando cada precio igual (y cuántos son).
 
+- **D-83 (07/12/2026). Lo que queda sin relevar se omite; la dirección entra en las evaluaciones.**
+  Lo que no se mide ni se modela (3,6% de la canasta nacional, 3,9% en GBA: peluquería, reparación de
+  la vivienda, taller y otros servicios del auto, seguros y otros servicios, gimnasios y clubes,
+  pasajes aéreos y menores) se comparó con el resto del nivel general del INDEC (GBA, jul-24 a oct-26;
+  donde el INDEC los publica mezclados con bienes, el servicio se despeja restando los bienes del INDEC
+  con su peso). Todos juntos le restan al nivel general 0,02 pp por mes y le agregan un error de
+  0,04 pp; corregir por la brecha de los últimos 12 meses lo deja en 0,037 pp. Se mantiene el reparto
+  (no se imputa nada propio). Además, toda evaluación de modelos informa el acierto de dirección: el
+  porcentaje de meses en que el modelo acierta si el rubro se acelera o se desacelera respecto del mes
+  anterior, con una prueba binomial sobre los meses en que dos modelos difieren. Un modelo que erra
+  apenas más pero acierta más la dirección se muestra y se considera (caso del alquiler: ICL de 6
+  meses, RMSE 1,54 y 64% de acierto, contra una red elástica con 1,90 y 75%). Pruebas en Julia
+  (`scripts/julia`): modelo estructural con filtro de Kalman, con regresores, red elástica y 500
+  simulaciones por mes; solo la red elástica de restaurantes le gana al modelo del índice (RMSE 0,66
+  contra 0,79; dirección 73% contra 65%), con un sesgo de +0,26 pp significativo. Queda como candidata,
+  sin adoptar.
+
 ## 6. Qué medimos, qué estimamos y qué falta (actualizado el 18/11/2026; detalle en D-55 a D-68)
 
 Peso en la canasta nacional del INDEC (clases de `config/ponderadores_clase.csv` ponderadas por

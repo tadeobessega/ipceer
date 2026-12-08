@@ -1,0 +1,32 @@
+﻿Convenio,Peso,Var sep %,Var oct %,Origen
+Comercio,0.3321,1.9,1.9,prensa
+Camioneros,0.103,2.73,1.89,prensa
+Construcción,0.0674,1.9,1.81,prensa
+Metalmecánica,0.0655,0.8,3.0,prensa
+Sanidad con internación,0.0475,1.9,1.7,prensa
+Bancarios,0.046,1.9,1.9,prensa
+Seguridad,0.04,3.5,2.0,prensa
+Entidades Deportivas,0.0334,2.0,1.9,prensa
+Transporte de Pasajeros,0.0307,2.5,0.0,prensa
+Gastronómicos,0.0295,0.0,2.6,prensa
+Alimentación,0.0259,0.0,0.0,prensa
+Sanidad sin internación,0.022,1.9,1.7,prensa
+Concesionarios,0.0212,0.0,2.5,prensa
+Farmacia,0.0199,2.32,2.44,relleno
+Plásticos,0.017,2.1,1.7,prensa
+Carne,0.0167,1.7,1.7,prensa
+Maestranza,0.0167,1.5,7.0,prensa
+Encargados de Edificio,0.0154,1.5,0.0,prensa
+Seguros,0.0153,0.0,4.5,prensa
+Madera,0.0081,1.9,1.8,prensa
+Químicos,0.007,0.0,0.0,prensa
+Pasteleros,0.0061,1.7,1.6,prensa
+Textiles,0.0054,1.5,1.62,relleno
+Gráficos,0.0048,2.09,2.22,relleno
+Indumentaria,0.0035,2.3,2.0,prensa
+Aceiteros,0.0,5.45,0.0,prensa
+Calzado,0.0,1.49,1.61,relleno
+
+IS PR m/m sep,1.91
+IS PR m/m oct,2.07
+sesgo 24m,0.102

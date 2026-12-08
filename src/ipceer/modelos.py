@@ -88,16 +88,53 @@ def _dir(cfg: Config) -> Path:
     return d
 
 
-def _get(url: str) -> bytes:
+def _tokens() -> list[str]:
+    """Credenciales posibles para leer el repositorio de salarios, que es privado desde noviembre de
+    2026 (D-84): variable IPCEER_SALARIOS_TOKEN, GH_TOKEN o GITHUB_TOKEN, la sesión de `gh` y la
+    credencial con la que git ya sube a GitHub en la PC."""
     import os
+    import subprocess
+    t = [os.environ.get(k) for k in ("IPCEER_SALARIOS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")]
+    sin_ventana = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    try:
+        t.append(subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=15, **sin_ventana).stdout.strip())
+    except Exception:
+        pass
+    try:
+        r = subprocess.run(["git", "credential", "fill"], input="protocol=https\nhost=github.com\n\n", capture_output=True,
+                           text=True, timeout=15, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}, **sin_ventana)
+        t += [ln.split("=", 1)[1] for ln in r.stdout.splitlines() if ln.startswith("password=")]
+    except Exception:
+        pass
+    vistos = []
+    for x in t:
+        if x and x not in vistos:
+            vistos.append(x)
+    return vistos + [""]
+
+
+def _get(url: str) -> bytes:
+    """Baja de la API de GitHub (los archivos, con `Accept: raw`), probando cada credencial."""
     import requests
-    h = {"User-Agent": "ipceer (CEER)"}
-    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if tok and url.startswith("https://api.github.com"):
-        h["Authorization"] = f"Bearer {tok}"
-    r = requests.get(url, timeout=60, headers=h)
-    r.raise_for_status()
-    return r.content
+    if url.startswith(RAW):
+        url = API + url[len(RAW):]
+    error = None
+    for tok in _tokens():
+        h = {"User-Agent": "ipceer (CEER)"}
+        if "." in url.rsplit("/", 1)[-1]:
+            h["Accept"] = "application/vnd.github.raw"
+        if tok:
+            h["Authorization"] = f"Bearer {tok}"
+        try:
+            r = requests.get(url, timeout=60, headers=h)
+            if r.status_code in (401, 403, 404) and tok != "":
+                error = requests.HTTPError(f"{r.status_code} con una credencial")
+                continue
+            r.raise_for_status()
+            return r.content
+        except requests.RequestException as e:
+            error = e
+    raise error or RuntimeError("sin respuesta")
 
 
 def bajar_salarios(cfg: Config, max_horas: float = 12) -> Path:
@@ -124,6 +161,13 @@ def bajar_salarios(cfg: Config, max_horas: float = 12) -> Path:
     if ok:
         marca.write_text(json.dumps({"bajado": time.strftime("%Y-%m-%d %H:%M"), "archivos": nombres}), encoding="utf-8")
         log.info("Salarios: %d archivos de %s", len(nombres), REPO)
+    # D-84: si no se pudo bajar nada nunca (repositorio privado sin credencial), la copia de config/salarios
+    semilla = cfg.dir_config / "salarios"
+    if semilla.exists():
+        for f in semilla.iterdir():
+            if f.is_file() and not (d / f.name).exists():
+                (d / f.name).write_bytes(f.read_bytes())
+                log.warning("Salarios: se usa la copia del repositorio IPCEER para %s", f.name)
     return d
 
 

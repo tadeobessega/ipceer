@@ -1,0 +1,28 @@
+﻿Convenio,Var % sep,Var % oct,Confianza,Nota,Fuente/supuesto
+Aceiteros,5.45,0.0,M,,"Peon 2.578.400 (jul) -> 2.719.040 (1/9): +5,45%"
+Alimentación,0.0,0.0,M,,STIA: 9% desde agosto + bono 120.000 (pago unico); no se hallo acuerdo posterior
+Bancarios,1.9,1.9,M,,"Clausula IPC: sep 1,9% (IPC sep 1,9%). Oct = supuesto (IPC oct aun no publicado)"
+Calzado,1.32,1.32,B,media6m,Sin datos hallados: se usa el promedio propio de los ultimos 6 meses
+Camioneros,1.8,2.8,M,,"CCT 40/89 (Ignacio online/Piccinini): sep +1,8% (basico cat.1 1.095.277); oct +1,7% y se incorporan $12.252,86 al basico cat.1 (+1,1%). La suma NR ($30.000 jun, $18.000 sep) NO cuenta hasta incorporarse: backcast jul = 1,5% + 27.258 incorporados = 4,2% = boletin"
+Carne,1.7,1.7,B,,"CCT 56/75: escala jul-oct; presentismo ago 119.298 -> oct 123.267 (+3,3% en 2 meses); revision en octubre tras IPC"
+Comercio,1.9,1.9,A,,"Acuerdo 22/07 (1,9% mensual jul-sep) y acuerdo 27/10 (5,7% oct-dic, 1,9%/mes sobre basicos sep + sumas no rem). Bono 50.000 en 2 cuotas: no sumado (pago unico)"
+Concesionarios,0.0,2.5,M,,"SMATA-ACARA: escala ago-sep fija; desde 1/10 Ayudante en Servicios 1.301.742 -> 1.334.285 (+2,5%); dic complemento ~2,5%"
+Construcción,1.9,1.81,A,,"UOCRA: el boletin = valor hora oficial Zona A x 213,9 + suma NR oficial (verificado exacto en mar-ago-26, error <0,02%). Sep 6.468 y oct 6.585 por hora, sin suma NR (CalculAR/Mundo Empresarial): 1.383.505 y 1.408.531 vs ago 1.357.777"
+Encargados de Edificio,1.5,0.0,M,,"SUTERH acta sep-26 a feb-27: sin % nuevo; sep suma fija remunerativa +25.000 (1,5%); oct a feb sin aumento (reunion en diciembre). Backcast: jul 2%+25.000=3,7% y ago 1,9%+25.000=3,6% = boletin 3,8 y 3,6"
+Entidades Deportivas,2.0,1.9,B,,"UTEDYC 804/23: tramos may-jul 3%/3%/2,5% (backcast jun 3,0 y jul 2,5 = boletin); acta 26/08 sin cifras; supuesto ~IPC"
+Farmacia,2.98,2.98,B,media6m,Sin datos hallados: se usa el promedio propio de los ultimos 6 meses
+Gastronómicos,0.0,2.6,B,,"CCT 389/04: basicos congelados jul-sep; desde 1/10 base +8,03% sobre basicos, menos sumas que dejan de pagarse (est. ~5% del conformado)"
+Gráficos,2.53,2.53,B,media6m,Sin datos hallados: se usa el promedio propio de los ultimos 6 meses
+Indumentaria,2.3,2.0,B,,"No se sabe si el boletin usa 614/10 (UCI: 2,0% sep, 1,5% oct) o 501/07 (SETIA: 2,7% + NR 6,5% sep, 2,5% + NR 5,5% oct): promedio de ambos"
+Madera,1.9,1.8,B,,"CCT 335/75: oct +1,8% sobre salarios de sep (unica fuente); sep supuesto 1,9%"
+Maestranza,1.5,7.0,B,,"SOM 281/96 Oficial jornada completa: conformado sin pago unico sep 724.326 vs ago 713.464 (+1,5%); oct: basico +48.674 (incorpora 40.000 del bono + 8.674) con NR mensual 110.039 => +7,0%. Rango oct 1,3% a 12,5% segun como cuente el boletin las sumas"
+Metalmecánica,0.8,3.0,M,,"UOM rama 17: gratificacion mensual 30.000 ago -> 40.000 sep -> 30.000 oct (el boletin la incluye: ago fue 4% + 30.000 = +6,5% real); oct +4% basicos"
+Pasteleros,1.7,1.6,M,,"CCT 329/00: sumas NR sobre basicos de julio: 2,0% jul, 3,94% ago, 5,7% sep, 7,4% oct => m/m 1,7% y 1,6%. Backcast jul 2,0 y ago 1,94 = boletin (2,0 y 1,9)"
+Plásticos,2.1,1.7,M,,"UOYEP 797/22 (iProfesional, 2 notas coinciden): sep +2,2% y oct +1,8% sobre basicos, suma NR 90.000 constante => ~2,1% y ~1,7% sobre conformado"
+Químicos,0.0,0.0,M,,"CCT 77/89: el tramo agosto (IPC abr-jul = 9,0% sobre base abril) ya figura en el boletin en mayo (+9,0%, antes +9,5% abr = IPC ene-mar); el proximo tramo (IPC ago-nov, desde 1/12) no entra en sep/oct"
+Sanidad con internación,1.9,1.7,M,,"FATSA acuerdo 15/10: basicos +2,0% sep y +1,8% oct; suma no rem 80.000 constante ago-oct (ya en el nivel) => ~1,9% y ~1,7% sobre el conformado"
+Sanidad sin internación,1.9,1.7,M,,idem Sanidad con internacion (CCT 108/75)
+Seguros,0.0,4.5,M,,"Acuerdo may-2026 en 4 tramos: may, jun, ago, oct (vida/retiro 4,5%; generales 5%)"
+Seguridad,3.5,2.0,M,,"UPSRA: basico 1.037.600 sep (+2,85%), suma 30->50 mil, viatico; conformado sep 1.791.600 -> oct 1.827.200 (+1,99%)"
+Textiles,1.33,1.33,B,media6m,Sin datos hallados: se usa el promedio propio de los ultimos 6 meses
+Transporte de Pasajeros,2.5,0.0,M,,UTA AMBA: basico 1.676.990->1.707.176 (+30.186) y viatico 21.000->22.000 x25 dias (+25.000) sobre nivel ago; oct sin cambio de basico

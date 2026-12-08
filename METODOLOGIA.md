@@ -984,6 +984,14 @@ el total no se presenta como nivel general.
   contra 0,79; dirección 73% contra 65%), con un sesgo de +0,26 pp significativo. Queda como candidata,
   sin adoptar.
 
+- **D-84 (08/12/2026). Salarios: el repositorio de paritarias pasó a privado.** Desde fines de
+  noviembre `marcos-sacca/salarios` es privado y las descargas sin credencial daban 404, así que los
+  modelos de restaurantes, educación y expensas corrían con sus variantes sin salario sin que nadie lo
+  viera (solo un aviso en el log). Ahora se baja por la API de GitHub probando, en orden, la variable
+  `IPCEER_SALARIOS_TOKEN`, `GH_TOKEN` o `GITHUB_TOKEN`, la sesión de `gh` y la credencial con la que
+  git ya sube a GitHub en la PC. Si nada funciona, se usa la copia de `config/salarios` (Excel,
+  acuerdos y último nowcast al 08/12/2026), que hay que actualizar a mano si el acceso se pierde.
+
 ## 6. Qué medimos, qué estimamos y qué falta (actualizado el 18/11/2026; detalle en D-55 a D-68)
 
 Peso en la canasta nacional del INDEC (clases de `config/ponderadores_clase.csv` ponderadas por

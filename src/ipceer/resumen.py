@@ -314,7 +314,8 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
     for frec, df, n in (("semanal", semanal, n_sem), ("mensual", mensual, n_mes)):
         if df is None or not {"ponderacion", "indice", "var_pct", "nivel"} <= set(df.columns):
             continue
-        df = df.sort("periodo")
+        # los NaN (clases sin precios en el período) cuentan como faltantes, no contaminan las sumas
+        df = df.sort("periodo").with_columns([pl.col(c).cast(pl.Float64).fill_nan(None) for c in ("ponderacion", "indice", "var_pct")])
         for reg in (NACIONAL, "GBA"):
             for padre, filtro in (("TOTAL", (pl.col("nivel") == "clase")),
                                   ("01", (pl.col("nivel") == "clase") & pl.col("codigo").str.starts_with("01."))):
@@ -323,7 +324,7 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
                         .filter(pl.col("var_pct").is_not_null(), pl.col("_prev").is_not_null()))
                 if not comp.height:
                     continue
-                comp = comp.with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w"))
+                comp = comp.with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w")).filter(pl.col("_w").is_not_null())
                 comp = comp.with_columns((pl.col("_w") / pl.col("_w").sum().over("periodo") * pl.col("var_pct")).alias("inc"))
                 if padre == "TOTAL":
                     # por división: suma de las incidencias de sus clases (las divisiones no traen ponderación propia)

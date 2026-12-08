@@ -1101,6 +1101,8 @@ cada uno en la pestaña Metodología del tablero.
   canasta x nivel del período anterior x variación, sobre la suma de pesos x niveles de los componentes
   con datos. Es la misma fórmula del índice, así que las incidencias suman la variación del agregado.
 
+**D-86. Estética de los gráficos igual a la del bot de publicaciones.** Todos los gráficos del tablero pasan por un mismo ajuste al dibujarse (`estiloBot` en `web/template.html`): números de los ejes en Cascadia Code de 12 px, nombres de categorías en Inter, grilla solo en el eje de valores con el cero marcado, sin bordes de eje, leyendas con cuadrados de 12 px y, en los gráficos de barras de una sola serie con hasta 14 barras, el valor escrito en cada barra (los negativos de las barras horizontales, del lado del cero, para no pisar la etiqueta). Si dos rayas del eje quedan con el mismo rótulo por el redondeo, se agregan decimales. Es el estilo de los gráficos estáticos de los apartados "Datos" del bot de publicaciones.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

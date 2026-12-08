@@ -795,7 +795,40 @@ function baseOpts(extra={}){
     scales:{x:{grid:{display:false},ticks:{font:{family:css('--font'),size:11},color:css('--muted'),maxRotation:0,autoSkipPadding:12}},
             y:{grid:{color:css('--line')},border:{display:false},ticks:{font:{family:css('--mono'),size:11},color:css('--muted'),callback:v=>num(v,1)+'%'}}}},extra);
 }
-function draw(id,cfg){ if(charts[id]) charts[id].destroy(); delete document.getElementById(id).parentElement.dataset.vacio; charts[id]=new Chart(document.getElementById(id),cfg); }
+/* estética de los gráficos de datos del bot de publicaciones: números de los ejes en Cascadia, etiquetas de categorías en Inter,
+   grilla solo en el eje de valores con el cero marcado, leyenda con cuadrados, valores sobre las barras cuando son pocas */
+const sinRepetir=(ax)=>{
+  const tk=ax.ticks; if(!tk||tk.length<2||ax.type==='category') return; const lab=tk.map(x=>String(x.label));
+  if(new Set(lab).size===lab.length) return;
+  const re=/^(.*?)(−|-)?([\d.]+)(?:,(\d+))?(.*)$/; let dec=(lab[0].match(re)||[])[4]; dec=dec?dec.length:0;
+  for(let d=dec+1; d<=3; d++){ const nv=tk.map((x,i)=>{ const m=lab[i].match(re); return m?m[1]+num(x.value,d).replace('-','−')+m[5]:lab[i]; });
+    if(new Set(nv).size===nv.length){ tk.forEach((x,i)=>x.label=nv[i]); return; } } };
+const valoresBarras={id:'valoresBarras',afterDatasetsDraw(ch,a,opt){
+  if(!opt||!opt.on) return; const hz=ch.options.indexAxis==='y', c=ch.ctx, vAx=ch.scales[hz?'x':'y']; if(!vAx) return;
+  const suf=/%\s*$/.test(String((vAx.ticks[0]||{}).label||''))?'%':'';
+  c.save(); c.font='600 11px '+css('--mono'); c.fillStyle=css('--fg');
+  ch.data.datasets.forEach((ds,i)=>{ if((ds.type||ch.config.type)!=='bar'||!ch.isDatasetVisible(i)) return; const m=ch.getDatasetMeta(i);
+    const vals=ds.data.map(v=>v&&typeof v==='object'?(hz?v.x:v.y):v), mx=Math.max(...vals.filter(v=>v!=null).map(Math.abs)), dec=mx>=100?0:mx>=10?1:2;
+    m.data.forEach((el,k)=>{ const v=vals[k]; if(v==null) return; const tx=num(v,dec).replace('-','−')+suf;
+      if(hz){ c.textBaseline='middle'; c.textAlign='left'; c.fillText(tx,(v<0?el.base:el.x)+6,el.y); }
+      else { c.textAlign='center'; c.textBaseline=v<0?'top':'bottom'; c.fillText(tx,el.x,el.y+(v<0?5:-5)); } }); });
+  c.restore(); }};
+Chart.register(valoresBarras);
+function estiloBot(cfg){
+  const o=cfg.options=cfg.options||{}, sc=o.scales||{}, hz=o.indexAxis==='y', tipo=cfg.type;
+  Object.entries(sc).forEach(([k,s])=>{ if(!s||s.display===false) return; const eje=k[0]==='y'?'y':'x', cat=(s.type==='category')||(!s.type&&(tipo==='bar'||tipo==='line')&&((eje==='x')!==hz));
+    s.ticks=s.ticks||{}; s.border={...(s.border||{}),display:false};
+    if(cat){ s.ticks.font={family:css('--font'),size:12,...(s.ticks.font&&s.ticks.font.size?{size:s.ticks.font.size}:{})}; if(!s.ticks.color) s.ticks.color=css('--fg2'); s.grid={...(s.grid||{}),display:false}; }
+    else { s.ticks.font={family:css('--mono'),size:12}; s.ticks.color=css('--muted'); const prev=s.afterTickToLabelConversion; s.afterTickToLabelConversion=ax=>{ if(prev) prev(ax); sinRepetir(ax); };
+      if(!s.grid||s.grid.display!==false){ const g=(s.grid&&s.grid.color)||css('--line'); s.grid={...(s.grid||{}),color:x=>x.tick&&x.tick.value===0?css('--muted'):(typeof g==='function'?g(x):g),lineWidth:x=>x.tick&&x.tick.value===0?1.5:1}; } } });
+  o.plugins=o.plugins||{}; const lg=o.plugins.legend;
+  if(lg&&lg.display!==false) lg.labels={boxWidth:12,boxHeight:12,padding:16,color:css('--fg'),font:{family:css('--font'),size:13,weight:'500'},...(lg.labels||{})};
+  const ds=(cfg.data&&cfg.data.datasets)||[], barras=ds.filter(d=>(d.type||tipo)==='bar'), apil=Object.values(sc).some(s=>s&&s.stacked), n=((cfg.data&&cfg.data.labels)||[]).length;
+  if(o.plugins.valoresBarras===undefined&&!(cfg.plugins&&cfg.plugins.length)&&barras.length===1&&!apil&&n&&n<=14&&ds.length<=2){
+    o.plugins.valoresBarras={on:true}; o.layout=o.layout||{}; const pd=o.layout.padding;
+    o.layout.padding=hz?{...(typeof pd==='object'?pd:{}),right:Math.max(56,(pd&&pd.right)||0)}:{...(typeof pd==='object'?pd:{}),top:Math.max(20,(pd&&pd.top)||0)}; }
+  return cfg; }
+function draw(id,cfg){ if(charts[id]) charts[id].destroy(); delete document.getElementById(id).parentElement.dataset.vacio; charts[id]=new Chart(document.getElementById(id),estiloBot(cfg)); }
 
 /* ---------- KPIs ---------- */
 function renderKpis(){

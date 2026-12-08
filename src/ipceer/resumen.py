@@ -289,7 +289,7 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
         "nombres": nombres,
         "series": series,
         "rubros": rubros,
-        "incidencias": _seguro(lambda: incidencias(semanal, mensual)),
+        "incidencias": _seguro(lambda: _inc_publicadas(incidencias(semanal, mensual), series)),
         "cobertura": cobertura.to_dicts() if cobertura is not None else [],
         "ponderadores": {
             "region": [{"region": k, "ponderacion": v} for k, v in ponderadores_region(cfg).items()],
@@ -305,51 +305,103 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
     })
 
 
-def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_sem: int = 8, n_mes: int = 6) -> dict:
-    """D-85: factores que explican cada variación. Incidencia de cada componente en la variación del
-    agregado (pp): peso en la canasta x nivel del período anterior x variación, sobre la suma de pesos
-    x niveles de los componentes con datos (la misma fórmula del Laspeyres encadenado, así suman la
-    variación del agregado). Nivel general: por división; alimentos: por clase."""
+def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_sem: int = 12, n_mes: int = 6) -> dict:
+    """D-85 y D-87: factores que explican cada variación del nivel general ("TOTAL") y de alimentos ("01").
+    Incidencia de cada clase (pp): peso en la canasta x nivel del período anterior x variación, sobre la
+    suma de pesos x niveles de las clases con datos (la fórmula del Laspeyres encadenado). De ahí salen
+    las aperturas: por división (o por clase en alimentos), por categoría del INDEC (núcleo, estacionales,
+    regulados), por bienes y servicios, las clases que más empujaron para arriba y para abajo, y la
+    difusión (qué parte de las clases subió). Lo que no explican las clases con precios propios va como
+    "Rubros sin precios propios", así cada apertura suma la variación publicada."""
+    from .categorias import bien_servicio, categoria
+    NOM = {"NUC": "Núcleo", "EST": "Estacionales", "REG": "Regulados", "BIE": "Bienes", "SER": "Servicios"}
     out = {}
     for frec, df, n in (("semanal", semanal, n_sem), ("mensual", mensual, n_mes)):
         if df is None or not {"ponderacion", "indice", "var_pct", "nivel"} <= set(df.columns):
             continue
         # los NaN (clases sin precios en el período) cuentan como faltantes, no contaminan las sumas
         df = df.sort("periodo").with_columns([pl.col(c).cast(pl.Float64).fill_nan(None) for c in ("ponderacion", "indice", "var_pct")])
+        if "nombre" not in df.columns:
+            df = df.with_columns(pl.col("codigo").alias("nombre"))
         for reg in (NACIONAL, "GBA"):
-            for padre, filtro in (("TOTAL", (pl.col("nivel") == "clase")),
-                                  ("01", (pl.col("nivel") == "clase") & pl.col("codigo").str.starts_with("01."))):
-                comp = (df.filter(pl.col("region") == reg, filtro)
-                        .with_columns(pl.col("indice").shift(1).over("codigo").alias("_prev"))
-                        .filter(pl.col("var_pct").is_not_null(), pl.col("_prev").is_not_null()))
+            dr = df.filter(pl.col("region") == reg)
+            nombres = {r["codigo"]: r["nombre"] for r in dr.select("codigo", "nombre").unique("codigo").iter_rows(named=True)}
+            varde = {(r["periodo"], r["codigo"]): r["var_pct"] for r in dr.filter(pl.col("nivel") != "clase").select("periodo", "codigo", "var_pct").iter_rows(named=True)}
+            for padre in ("TOTAL", "01"):
+                filtro = pl.col("nivel") == "clase"
+                if padre != "TOTAL":
+                    filtro = filtro & pl.col("codigo").str.starts_with(padre + ".")
+                comp = (dr.filter(filtro).with_columns(pl.col("indice").shift(1).over("codigo").alias("_prev"))
+                        .filter(pl.col("var_pct").is_not_null(), pl.col("_prev").is_not_null())
+                        .with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w")).filter(pl.col("_w").is_not_null()))
                 if not comp.height:
                     continue
-                comp = comp.with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w")).filter(pl.col("_w").is_not_null())
-                comp = comp.with_columns((pl.col("_w") / pl.col("_w").sum().over("periodo") * pl.col("var_pct")).alias("inc"))
-                if padre == "TOTAL":
-                    # por división: suma de las incidencias de sus clases (las divisiones no traen ponderación propia)
-                    div = df.filter(pl.col("region") == reg, pl.col("nivel") == "division").select(
-                        "periodo", "codigo", *[c for c in ("nombre",) if c in df.columns], pl.col("var_pct").alias("_vd"))
-                    comp = (comp.with_columns(pl.col("codigo").str.slice(0, 2).alias("_div"))
-                            .group_by("periodo", "_div").agg(pl.col("inc").sum(), *([pl.col("parcial").any()] if "parcial" in comp.columns else []))
-                            .rename({"_div": "codigo"}).join(div, on=["periodo", "codigo"], how="left")
-                            .with_columns(pl.col("_vd").alias("var_pct")).filter(pl.col("var_pct").is_not_null()))
-                tot = {r["periodo"]: r["var_pct"] for r in df.filter(pl.col("region") == reg, pl.col("codigo") == padre,
-                                                                      pl.col("nivel") != "clase").iter_rows(named=True)}
+                comp = comp.with_columns((pl.col("_w") / pl.col("_w").sum().over("periodo") * pl.col("var_pct")).alias("inc"),
+                                         (pl.col("_w") / pl.col("_w").sum().over("periodo")).alias("_p"))
                 filas = []
                 for per in comp["periodo"].unique().sort().to_list()[-n:]:
-                    g = comp.filter(pl.col("periodo") == per).sort("inc", descending=True)
-                    items = [{"codigo": r["codigo"], "nombre": r.get("nombre") or r["codigo"],
-                              "inc": round(r["inc"], 4), "var": round(r["var_pct"], 3)} for r in g.iter_rows(named=True)]
-                    # lo que no explican las clases con precios propios (rubros con modelo, servicios de otras fuentes,
-                    # niveles intermedios con ponderación propia) queda explícito para que el total sume la variación publicada
-                    if tot.get(per) is not None:
-                        res = tot[per] - sum(x["inc"] for x in items)
+                    g = comp.filter(pl.col("periodo") == per)
+                    cl = list(g.iter_rows(named=True))
+                    tot = varde.get((per, padre))
+                    if tot is None:
+                        continue
+
+                    def apertura(clave, nombre_de, var_de):
+                        acc = {}
+                        for r in cl:
+                            k = clave(r["codigo"])
+                            acc[k] = acc.get(k, 0.0) + r["inc"]
+                        items = [{"codigo": k, "nombre": nombre_de(k), "inc": round(v, 4),
+                                  "var": None if var_de(k) is None else round(var_de(k), 3)} for k, v in acc.items()]
+                        items.sort(key=lambda x: -x["inc"])
+                        res = tot - sum(x["inc"] for x in items)
                         if abs(res) >= 0.0005:
                             items.append({"codigo": "otros", "nombre": "Rubros sin precios propios", "inc": round(res, 4), "var": None, "otros": True})
-                    filas.append({"periodo": per, "parcial": bool(g["parcial"].any()) if "parcial" in g.columns else False, "items": items})
+                        return items
+
+                    if padre == "TOTAL":
+                        rubro = apertura(lambda c: c[:2], lambda k: nombres.get(k, k), lambda k: varde.get((per, k)))
+                    else:
+                        rubro = apertura(lambda c: c, lambda k: nombres.get(k, k), lambda k: next((r["var_pct"] for r in cl if r["codigo"] == k), None))
+                    cat = apertura(categoria, lambda k: NOM[k], lambda k: varde.get((per, k)) if padre == "TOTAL" else None)
+                    bys = apertura(bien_servicio, lambda k: NOM[k], lambda k: varde.get((per, k)) if padre == "TOTAL" else None)
+                    orden = sorted(cl, key=lambda r: -r["inc"])
+                    top = lambda rs: [{"codigo": r["codigo"], "nombre": nombres.get(r["codigo"], r["codigo"]),
+                                       "division": nombres.get(r["codigo"][:2], ""), "inc": round(r["inc"], 4), "var": round(r["var_pct"], 3)} for rs_ in [rs] for r in rs_]
+                    suben = [r for r in cl if r["var_pct"] > 0.005]
+                    bajan = [r for r in cl if r["var_pct"] < -0.005]
+                    filas.append({"periodo": per, "parcial": bool(g["parcial"].any()) if "parcial" in g.columns else False,
+                                  "var": round(tot, 4), "items": rubro, "categorias": cat, "bys": bys,
+                                  "suben": top([r for r in orden if r["inc"] > 0][:10]),
+                                  "bajan": top([r for r in orden[::-1] if r["inc"] < 0][:10]),
+                                  "difusion": {"clases": len(cl), "suben": len(suben), "bajan": len(bajan),
+                                               "suben_peso": round(100 * sum(r["_p"] for r in suben), 1),
+                                               "bajan_peso": round(100 * sum(r["_p"] for r in bajan), 1)}})
                 out.setdefault(reg, {}).setdefault(padre, {})[frec] = filas
     return out
+
+
+def _inc_publicadas(inc: dict, series: dict) -> dict:
+    """Solo los períodos con variación publicada en la serie del agregado (D-81: no se explican
+    variaciones contra una base incompleta) y con esa misma variación como total."""
+    for reg, por in inc.items():
+        for padre, frecs in por.items():
+            for frec, filas in frecs.items():
+                k = "semana" if frec == "semanal" else "mes"
+                pub = {x[k]: x.get("var") for x in ((series.get(reg) or {}).get(padre) or {}).get(frec, []) if x.get("var") is not None}
+                filas = [f for f in filas if f["periodo"] in pub]
+                for f in filas:  # si la serie publicada difiere (recorte o rebase), la diferencia va al residuo
+                    d = pub[f["periodo"]] - f["var"]
+                    if abs(d) >= 0.0005:
+                        f["var"] = round(pub[f["periodo"]], 4)
+                        for ap in ("items", "categorias", "bys"):
+                            o = next((x for x in f[ap] if x.get("otros")), None)
+                            if o is None:
+                                o = {"codigo": "otros", "nombre": "Rubros sin precios propios", "inc": 0.0, "var": None, "otros": True}
+                                f[ap].append(o)
+                            o["inc"] = round(o["inc"] + d, 4)
+                frecs[frec] = filas
+    return inc
 
 
 def canasta_cobertura(cfg) -> list[dict]:

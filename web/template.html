@@ -124,6 +124,9 @@ td.compl{font-size:12px;color:var(--fg2);min-width:280px;white-space:normal}
 .chart[data-vacio]{flex:0 0 auto;height:140px}
 .chart>canvas{position:absolute;inset:0}
 .seg{display:inline-flex;border:1px solid var(--line2);flex-shrink:0}
+.fac-ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin:0 0 16px}.fac-ctl .f{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--fg2)}.fac-ctl select{font:500 13px var(--mono);padding:4px 8px;border:1px solid var(--line2);background:var(--panel);color:var(--fg)}.fac-reg{font-size:13px;color:var(--muted)}
+.fac-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px}@media(max-width:900px){.fac-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart.xtall{height:560px}
 .seg button{font:500 12px var(--font);background:transparent;color:var(--fg2);border:0;border-right:1px solid var(--line2);padding:4px 9px;cursor:pointer}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -305,12 +308,6 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
           <div class="chart tall"><canvas id="c-sem"></canvas></div>
           <div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Semanas ISO; cada semana se asigna al mes en que cae su jueves.</div>
         </div>
-        <div class="card s6"><h3>Variación semanal por categoría</h3><p class="cap">Núcleo, estacionales y regulados con la clasificación del INDEC, aplicada a cada clase del IPC.</p><div class="chart short"><canvas id="c-cat"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios y clasificación del INDEC.</div></div>
-        <div class="card s12"><h3><span id="t-inc">Qué explica la variación</span>
-            <span class="seg" id="seg-inc"><button data-v="semanal" aria-pressed="true">Semanal</button><button data-v="mensual" aria-pressed="false">Mensual</button></span></h3>
-          <p class="cap" id="inc-cap"></p><div class="chart tall"><canvas id="c-inc"></canvas></div>
-          <div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Incidencia: cuántos puntos porcentuales de la variación aporta cada rubro (peso en la canasta por su nivel y su variación); suman la variación total.</div></div>
-        <div class="card s6"><h3>Variación semanal de bienes y servicios</h3><p class="cap">Bienes y servicios según la clasificación de consumo de Naciones Unidas (CCIF).</p><div class="chart short"><canvas id="c-bys"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios.</div></div>
       </div>
     </section>
 
@@ -482,29 +479,38 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
   <!-- SERIES: SEMANAL -->
   <div data-panel="ser" hidden>
     <section>
-      <h2>Serie semanal</h2>
-      <p class="sub">Variación de cada semana contra la anterior, mensualizada, y promedio móvil de 4 semanas (media geométrica de los 4 relativos). La cantidad de productos es la de pares producto-cadena-región comparados.</p>
-      <div class="card"><div class="tablewrap"><table id="t-semanal"></table></div></div>
+      <h2>Factores explicativos de la inflación</h2>
+      <p class="sub">Qué explica la variación del período: cuántos puntos porcentuales aporta cada rubro (su peso en la canasta, por su nivel del período anterior, por su variación). Los aportes suman la variación publicada; lo que no explican los rubros con precios propios (servicios de otras fuentes y rubros estimados con modelo) aparece aparte. Se calcula para el país y para GBA.</p>
+      <div class="fac-ctl">
+        <span class="seg" id="fac-ind"><button data-v="TOTAL" aria-pressed="true">Nivel general</button><button data-v="01" aria-pressed="false">Alimentos</button></span>
+        <span class="seg" id="fac-frec"><button data-v="semanal" aria-pressed="true">Semanal</button><button data-v="mensual" aria-pressed="false">Mensual</button></span>
+        <label class="f">Período <select id="fac-per"></select></label>
+        <span class="fac-reg" id="fac-reg"></span>
+      </div>
+      <div class="kpis fac-kpis" id="fac-kpis"></div>
+      <div class="grid">
+        <div class="card s12"><h3 id="fac-t-rub">Incidencia por división</h3><p class="cap" id="fac-c-rub"></p><div class="chart tall"><canvas id="c-fac-rub"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Incidencia en puntos porcentuales.</div></div>
+        <div class="card s12"><h3 id="fac-t-evo">Incidencia por división en los últimos períodos</h3><p class="cap" id="fac-c-evo"></p><div class="chart tall"><canvas id="c-fac-evo"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Barras apiladas: aporte de cada rubro; el punto es la variación total.</div></div>
+        <div class="card s12"><h3>Clases que más aportaron</h3><p class="cap" id="fac-c-top"></p><div class="chart xtall"><canvas id="c-fac-top"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Entre paréntesis, la variación de la clase.</div></div>
+        <div class="card s12"><h3>Incidencia de núcleo, estacionales y regulados</h3><p class="cap">Clasificación del INDEC aplicada a cada clase del IPC. Estacionales: frutas, verduras, ropa exterior, transporte por turismo, turismo y hoteles. Regulados: combustibles, electricidad y gas, agua, sistemas de salud, transporte público, telefonía, educación formal y cigarrillos.</p><div class="chart tall"><canvas id="c-fac-cat"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Barras apiladas: aporte de cada categoría; el punto es la variación total.</div></div>
+        <div class="card s12"><h3>Incidencia de bienes y servicios</h3><p class="cap">Bienes y servicios según la clasificación de consumo de Naciones Unidas (CCIF).</p><div class="chart tall"><canvas id="c-fac-bys"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Barras apiladas: aporte de bienes y de servicios; el punto es la variación total.</div></div>
+        <div class="card s12"><h3>Difusión de los aumentos</h3><p class="cap">Qué parte de la canasta con precios propios subió y qué parte bajó en cada período, ponderada por el peso de cada clase. Se cuenta como cambio una variación mayor a 0,005% en valor absoluto.</p><div class="chart"><canvas id="c-fac-dif"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios.</div></div>
+      </div>
+    </section>
+    <section>
+      <h2>Variación por categoría</h2>
+      <p class="sub">Nivel general de la región elegida, abierto en núcleo, estacionales y regulados (clasificación del INDEC) y en bienes y servicios. En la vista mensual, cada mes compara el precio promedio del mes con el del mes anterior, como hace el INDEC; el mes en curso va marcado como incompleto.</p>
+      <div class="fac-ctl"><span class="seg" id="cat-frec"><button data-v="semanal" aria-pressed="true">Semanal</button><button data-v="mensual" aria-pressed="false">Mensual</button></span></div>
+      <div class="grid">
+        <div class="card s12"><h3 id="cat-t1">Variación semanal de núcleo, estacionales y regulados</h3><p class="cap" id="cat-c1"></p><div class="chart tall"><canvas id="c-cat"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios.</div></div>
+        <div class="card s12"><h3 id="cat-t2">Variación semanal de bienes y servicios</h3><p class="cap" id="cat-c2"></p><div class="chart tall"><canvas id="c-bys"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios.</div></div>
+      </div>
     </section>
     <section>
       <h2>Precios de bienes día a día</h2>
       <p class="sub" id="dia-sub"></p>
       <div class="grid">
         <div class="card s12"><h3><span id="dia-t1">Índice diario</span><label class="f hsel">Rubro <select id="d-rub"></select></label></h3><p class="cap" id="dia-cap"></p><div class="chart tall"><canvas id="c-dia"></canvas></div><div class="src">Fuente: elaboración propia en base a relevamiento web de precios. Cada día se compara con el día base, con los mismos productos de la misma cadena y región.</div></div>
-        <details class="card s12 plegable"><summary><h3>Desde cada evento, los precios se movieron así</h3></summary><p class="cap">Variación entre el último día con datos antes del evento y siete días después, y hasta el último dato. Los eventos se cargan con su fuente en <span class="mono">config/eventos.csv</span>.</p><div class="tablewrap"><table id="t-ev"></table></div></details>
-      </div>
-    </section>
-  </div>
-
-  <!-- SERIES: MENSUAL -->
-  <div data-panel="ser" hidden>
-    <section>
-      <h2>Serie mensual</h2>
-      <p class="sub">Índice con base octubre de 2026 = 100. La variación interanual aparece cuando haya 12 meses de historia.</p>
-      <div class="grid">
-        <div class="card s7"><h3>Nivel del índice</h3><div class="chart"><canvas id="c-niv"></canvas></div><div class="src">Base: octubre de 2026 = 100.</div></div>
-        <div class="card s5"><h3>Tabla</h3><div class="tablewrap"><table id="t-mensual"></table></div></div>
-        <div class="card s12"><h3>Serie empalmada de bienes: INDEC y, después de su último dato, ipceer</h3><p class="cap" id="emp-cap"></p><div class="legend"><span><i style="background:var(--ambar)"></i>INDEC (bienes, nacional)</span><span><i style="background:var(--accent)"></i>ipceer (meses completos)</span><span><i style="background:var(--resto)"></i>ipceer (proyección del mes en curso)</span></div><div class="chart"><canvas id="c-emp"></canvas></div><div class="src">Fuente: INDEC (IPC, bienes, base dic-2016 = 100) y elaboración propia en base a relevamiento web de precios.</div></div>
       </div>
     </section>
   </div>
@@ -808,7 +814,7 @@ const valoresBarras={id:'valoresBarras',afterDatasetsDraw(ch,a,opt){
   const suf=/%\s*$/.test(String((vAx.ticks[0]||{}).label||''))?'%':'';
   c.save(); c.font='600 11px '+css('--mono'); c.fillStyle=css('--fg');
   ch.data.datasets.forEach((ds,i)=>{ if((ds.type||ch.config.type)!=='bar'||!ch.isDatasetVisible(i)) return; const m=ch.getDatasetMeta(i);
-    const vals=ds.data.map(v=>v&&typeof v==='object'?(hz?v.x:v.y):v), mx=Math.max(...vals.filter(v=>v!=null).map(Math.abs)), dec=mx>=100?0:mx>=10?1:2;
+    const vals=ds.data.map(v=>v&&typeof v==='object'?(hz?v.x:v.y):v), mx=Math.max(...vals.filter(v=>v!=null).map(Math.abs)), dec=mx>=100?0:mx>=10?1:mx>=.1?2:3;
     m.data.forEach((el,k)=>{ const v=vals[k]; if(v==null) return; const tx=num(v,dec).replace('-','−')+suf;
       if(hz){ c.textBaseline='middle'; c.textAlign='left'; c.fillText(tx,(v<0?el.base:el.x)+6,el.y); }
       else { c.textAlign='center'; c.textBaseline=v<0?'top':'bottom'; c.fillText(tx,el.x,el.y+(v<0?5:-5)); } }); });
@@ -857,42 +863,102 @@ function renderKpis(){
 
 /* ---------- semanal ---------- */
 /* D-85: incidencias (factores que explican la variación): divisiones para el nivel general, clases para alimentos */
-let _incFrec='semanal';
-function renderIncidencias(){
-  const reg=st.reg==='GBA'?'GBA':'Nacional', padre=st.ser==='01'?'01':'TOTAL';
-  const L=(((D.incidencias||{})[reg]||{})[padre]||{})[_incFrec]||[];
-  document.querySelectorAll('#seg-inc button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===_incFrec)));
-  const cap=document.getElementById('inc-cap');
-  if(!L.length){ cap.textContent=''; sinDatos('c-inc','Se calcula desde la próxima corrida del índice.'); return; }
-  const u=L.filter(x=>!x.parcial).pop()||L[L.length-1];
-  const per=_incFrec==='semanal'?semS(u.periodo)+' ('+diaLbl(lunesISO(u.periodo).toISOString().slice(0,10))+' en adelante)':mesLbl(u.periodo);
-  const tot=u.items.reduce((a,x)=>a+x.inc,0);
-  cap.textContent=(padre==='01'?'Alimentos':'Nivel general')+(reg==='GBA'?' GBA':' nacional')+', '+per+(u.parcial?' (en curso)':'')+': variación de '+pct(tot,2)+'. Aporte de cada '+(padre==='01'?'clase':'división')+', en puntos porcentuales'+(st.reg!==reg?' (se muestra '+reg+': las incidencias se calculan para el país y GBA)':'')+'.';
-  const otros=u.items.filter(x=>x.otros), it=u.items.filter(x=>!x.otros).sort((a,b)=>Math.abs(b.inc)-Math.abs(a.inc)), top=it.slice(0,10), resto=it.slice(10).reduce((a,x)=>a+x.inc,0);
-  const filas=top.concat(it.length>10?[{nombre:'Resto',inc:resto,resto:true}]:[]).sort((a,b)=>b.inc-a.inc).concat(otros.map(x=>({...x,resto:true})));
-  draw('c-inc',{type:'bar',data:{labels:filas.map(x=>x.nombre),datasets:[{label:'Incidencia (pp)',data:filas.map(x=>x.inc),
-    backgroundColor:filas.map(x=>x.resto?css('--resto'):(x.inc<0?css('--neg'):css('--accent')))}]},
-    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{backgroundColor:'#111',cornerRadius:0,bodyFont:{family:css('--mono')},callbacks:{label:c=>{const x=filas[c.dataIndex]; return ' '+num(x.inc,3)+' pp'+(x.var!=null?' (variación '+pct(x.var,2)+')':'');}}}},
-      scales:{x:{grid:{color:css('--line')},border:{display:false},ticks:{font:{family:css('--mono'),size:11},color:css('--muted'),callback:v=>num(v,2)}},y:{grid:{display:false},ticks:{color:css('--fg'),font:{size:12}}}}})});
+/* D-87: factores explicativos (pestaña Series). Nivel general o alimentos, semanal o mensual, del país o GBA */
+const FAC={ind:'TOTAL',frec:'semanal',per:null}; let _catFrec='semanal';
+const PAL_AP=['#2840a5','#d6810c','#138282','#473a9a','#7d93d9','#a7a8df'], COL_RESTO='#9c9ea5', COL_OTROS='#d3d6dc';
+const COL_CAT={NUC:'#2840a5',EST:'#138282',REG:'#d6810c',BIE:'#2840a5',SER:'#d6810c'};
+const ppf=v=>(v<0?'−':'')+num(Math.abs(v),2)+' pp', pcf=v=>(v<0?'−':'')+num(Math.abs(v),2)+'%';
+function facPer(p,frec,largo){ if(frec==='mensual') return mesLbl(p); return semS(p)+(largo?' ('+diaLbl(lunesISO(p).toISOString().slice(0,10))+' en adelante)':''); }
+function facDatos(){ const reg=st.reg==='GBA'?'GBA':'Nacional'; return {reg,L:((((D.incidencias||{})[reg]||{})[FAC.ind]||{})[FAC.frec]||[])}; }
+function apiladas(id,L,ap,claves,nombres,cols){
+  const per=L.map(f=>facPer(f.periodo,FAC.frec)+(f.parcial?'*':''));
+  const ds=claves.map((k,i)=>({type:'bar',label:nombres[i],stack:'a',backgroundColor:cols[i],borderWidth:0,
+    data:L.map(f=>{ const v=f[ap].filter(x=>k.includes(x.codigo)||(k==='resto'&&!x.otros&&!claves.some(c=>Array.isArray(c)&&c.includes(x.codigo)))).reduce((a,x)=>a+x.inc,0); return +v.toFixed(4); })}));
+  ds.push({type:'line',label:'Variación total',stack:'t',data:L.map(f=>f.var),showLine:false,pointRadius:5,pointHoverRadius:6,pointBackgroundColor:css('--fg'),pointBorderColor:'#fff',pointBorderWidth:1.5,borderColor:css('--fg')});
+  const o=baseOpts({plugins:{legend:{display:true,position:'bottom'},tooltip:{backgroundColor:'#111',cornerRadius:0,bodyFont:{family:css('--mono')},callbacks:{label:c=>' '+c.dataset.label+': '+(c.dataset.type==='line'?pcf(c.raw):ppf(c.raw))}}},
+    scales:{x:{stacked:true,...axX()},y:{stacked:true,...axY(v=>num(v,2))}}});
+  draw(id,{type:'bar',data:{labels:per,datasets:ds},options:o});
 }
-document.addEventListener('click',ev=>{ const b=ev.target.closest('#seg-inc button'); if(!b) return; _incFrec=b.dataset.v; renderIncidencias(); });
-/* D-84: categorías del INDEC y bienes y servicios, del nivel general de la región elegida */
+function renderFactores(){
+  const {reg,L}=facDatos(), al=FAC.ind==='01';
+  ['fac-ind','fac-frec'].forEach(s=>document.querySelectorAll('#'+s+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(s==='fac-ind'?FAC.ind:FAC.frec)))));
+  document.getElementById('fac-reg').textContent=(reg==='GBA'?'GBA':'Total del país')+(st.reg!==reg?' (los factores se calculan para el país y GBA)':'');
+  const sel=document.getElementById('fac-per'), ids=['c-fac-rub','c-fac-evo','c-fac-top','c-fac-cat','c-fac-bys','c-fac-dif'];
+  if(!L.length){ sel.innerHTML=''; document.getElementById('fac-kpis').innerHTML=''; ids.forEach(i=>sinDatos(i,'Se calcula desde la próxima corrida del índice.')); return; }
+  if(!L.some(f=>f.periodo===FAC.per)) FAC.per=(L.filter(f=>!f.parcial).pop()||L[L.length-1]).periodo;
+  sel.innerHTML=L.slice().reverse().map(f=>`<option value="${f.periodo}"${f.periodo===FAC.per?' selected':''}>${facPer(f.periodo,FAC.frec)}${f.parcial?' (en curso)':''}</option>`).join('');
+  const k=L.findIndex(f=>f.periodo===FAC.per), u=L[k], prev=L[k-1], nom=al?'alimentos':'nivel general', pl=facPer(u.periodo,FAC.frec,true)+(u.parcial?', en curso':'');
+  const cat=c=>(u.categorias.find(x=>x.codigo===c)||{}), dif=u.difusion||{};
+  const kp=(r,v,s,c='')=>`<div class="kpi"><span>${r}</span><b class="${c}">${v}</b><small>${s}</small></div>`;
+  const dv=prev?u.var-prev.var:null, flecha=dv==null?'':(Math.abs(dv)<0.005?'= sin cambios':(dv>0?'▲ ':'▼ ')+num(Math.abs(dv),2)+' pp')+' vs. '+facPer(prev.periodo,FAC.frec);
+  const rs=['REG','EST'].map(c=>cat(c).inc||0);
+  document.getElementById('fac-kpis').innerHTML=
+    kp(`Variación ${FAC.frec==='semanal'?'semanal':'mensual'} de ${nom}, ${pl}`,pcf(u.var),flecha||'&nbsp;','am')+
+    kp('Parte de la canasta que subió',num(dif.suben_peso||0,1)+'%',`${dif.suben||0} de ${dif.clases||0} clases; bajó el ${num(dif.bajan_peso||0,1)}%`)+
+    kp('Aporte del núcleo',ppf(cat('NUC').inc||0),cat('NUC').var!=null?'variación del núcleo: '+pcf(cat('NUC').var):'&nbsp;')+
+    kp(al?'Aporte de los estacionales':'Aporte de regulados y estacionales',ppf(al?rs[1]:rs[0]+rs[1]),al?(cat('EST').var!=null?'variación: '+pcf(cat('EST').var):'&nbsp;'):`regulados ${ppf(rs[0])}; estacionales ${ppf(rs[1])}`);
+  /* 1. incidencia por rubro del período elegido */
+  document.getElementById('fac-t-rub').textContent='Incidencia por '+(al?'clase':'división');
+  document.getElementById('fac-c-rub').textContent=`${al?'Alimentos':'Nivel general'} ${reg==='GBA'?'GBA':'nacional'}, ${pl}: variación de ${pcf(u.var)}. Aporte de cada ${al?'clase':'división'}, en puntos porcentuales.`;
+  const otros=u.items.filter(x=>x.otros), it=u.items.filter(x=>!x.otros).sort((a,b)=>Math.abs(b.inc)-Math.abs(a.inc)), top=it.slice(0,12), resto=it.slice(12).reduce((a,x)=>a+x.inc,0);
+  const filas=top.concat(it.length>12?[{nombre:'Resto',inc:resto,resto:true}]:[]).sort((a,b)=>b.inc-a.inc).concat(otros.map(x=>({...x,resto:true})));
+  draw('c-fac-rub',{type:'bar',data:{labels:filas.map(x=>x.nombre),datasets:[{label:'Incidencia (pp)',data:filas.map(x=>x.inc),backgroundColor:filas.map(x=>x.resto?(x.otros?COL_OTROS:COL_RESTO):(x.inc<0?css('--neg'):css('--accent')))}]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{backgroundColor:'#111',cornerRadius:0,bodyFont:{family:css('--mono')},callbacks:{label:c=>{const x=filas[c.dataIndex]; return ' '+ppf(x.inc)+(x.var!=null?' (variación '+pcf(x.var)+')':'');}}}},
+      scales:{x:axY(v=>num(v,2)),y:{grid:{display:false}}}})});
+  /* 2. evolución: los rubros que más pesaron en la ventana, apilados */
+  const tot={}; L.forEach(f=>f.items.filter(x=>!x.otros).forEach(x=>tot[x.codigo]=(tot[x.codigo]||0)+Math.abs(x.inc)));
+  const princ=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]).slice(0,6), nomDe=c=>(L.flatMap(f=>f.items).find(x=>x.codigo===c)||{}).nombre||c;
+  document.getElementById('fac-t-evo').textContent='Incidencia por '+(al?'clase':'división')+(FAC.frec==='semanal'?' en las últimas semanas':' en los últimos meses');
+  document.getElementById('fac-c-evo').textContent=`Las ${princ.length} ${al?'clases':'divisiones'} que más aportaron en el período mostrado, el resto agrupado y lo que no explican los rubros con precios propios.`+(L.some(f=>f.parcial)?' Con asterisco, el período en curso.':'');
+  apiladas('c-fac-evo',L,'items',[...princ.map(c=>[c]),'resto',['otros']],[...princ.map(nomDe),'Resto','Rubros sin precios propios'],[...PAL_AP.slice(0,princ.length),COL_RESTO,COL_OTROS]);
+  /* 3. clases que más empujaron para arriba y para abajo */
+  const su=(u.suben||[]).slice(0,7), ba=(u.bajan||[]).slice(0,7), tf=su.concat(ba.slice().reverse());
+  document.getElementById('fac-c-top').textContent=`${pl}: las ${su.length} clases que más empujaron la variación para arriba y las ${ba.length} que más la frenaron.`;
+  if(!tf.length) sinDatos('c-fac-top','Sin clases con variación en el período.');
+  else draw('c-fac-top',{type:'bar',data:{labels:tf.map(x=>(x.nombre.length>38?x.nombre.slice(0,36)+'…':x.nombre)+' ('+pcf(x.var)+')'),datasets:[{label:'Incidencia (pp)',data:tf.map(x=>x.inc),backgroundColor:tf.map(x=>x.inc<0?css('--neg'):css('--accent'))}]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{backgroundColor:'#111',cornerRadius:0,bodyFont:{family:css('--mono')},callbacks:{title:c=>tf[c[0].dataIndex].nombre+(al?'':' ('+tf[c[0].dataIndex].division+')'),label:c=>' '+ppf(tf[c.dataIndex].inc)+' (variación '+pcf(tf[c.dataIndex].var)+')'}}},scales:{x:axY(v=>num(v,3)),y:{grid:{display:false}}}})});
+  /* 4 y 5. categorías y bienes y servicios, apiladas */
+  const cats=al?['NUC','EST']:['NUC','EST','REG'];
+  apiladas('c-fac-cat',L,'categorias',[...cats.map(c=>[c]),['otros']],[...cats.map(c=>SERIES[c]),'Rubros sin precios propios'],[...cats.map(c=>COL_CAT[c]),COL_OTROS]);
+  apiladas('c-fac-bys',L,'bys',[['BIE'],['SER'],['otros']],['Bienes','Servicios','Rubros sin precios propios'],[COL_CAT.BIE,COL_CAT.SER,COL_OTROS]);
+  /* 6. difusión */
+  const o=baseOpts({plugins:{legend:{display:true,position:'bottom'}},scales:{x:axX(),y:{...axY(v=>num(v,0)+'%'),min:0,max:100}}});
+  draw('c-fac-dif',{type:'line',data:{labels:L.map(f=>facPer(f.periodo,FAC.frec)+(f.parcial?'*':'')),datasets:[
+    {label:'Subió',data:L.map(f=>(f.difusion||{}).suben_peso),borderColor:css('--accent'),backgroundColor:css('--accent'),borderWidth:2,pointRadius:3},
+    {label:'Bajó',data:L.map(f=>(f.difusion||{}).bajan_peso),borderColor:css('--neg'),backgroundColor:css('--neg'),borderWidth:2,pointRadius:3}]},options:o});
+}
+document.addEventListener('click',ev=>{ const b=ev.target.closest('#fac-ind button,#fac-frec button,#cat-frec button'); if(!b) return;
+  const s=b.parentElement.id; if(s==='fac-ind') FAC.ind=b.dataset.v; else if(s==='fac-frec'){ FAC.frec=b.dataset.v; FAC.per=null; } else _catFrec=b.dataset.v;
+  if(s==='cat-frec') renderCategorias(); else renderFactores(); });
+document.addEventListener('change',ev=>{ if(ev.target.id==='fac-per'){ FAC.per=ev.target.value; renderFactores(); } });
+/* D-84: núcleo, estacionales y regulados; bienes y servicios. Semanal en líneas; mensual en barras por categoría */
 function renderCategorias(){
-  const R=D.series[st.reg]||{};
-  const linea=(ids0,id,cols0)=>{
-    const con=ids0.map(c=>((R[c]||{}).semanal||[]).some(x=>x.var!=null)), ids=ids0.filter((_,i)=>con[i]), cols=cols0.filter((_,i)=>con[i]);
-    const card=document.getElementById(id).closest('.card'); let nota=card.querySelector('.nota-sin'); const faltan=ids0.filter((_,i)=>!con[i]&&R[ids0[i]]);
-    if(faltan.length){ if(!nota){ nota=document.createElement('p'); nota.className='cap nota-sin'; card.querySelector('.chart').before(nota); }
-      nota.textContent=faltan.map(c=>{ const m=((R[c]||{}).mensual||[]).filter(x=>x.var!=null).pop(); return `${SERIES[c]}: sin variación semanal (se relevan por mes)`+(m?`; ${mesLbl(m.mes)}${m.parcial?' (en curso)':''}: ${num(m.var,2)}%`:'')+'.'; }).join(' '); }
-    else if(nota) nota.remove();
-    const ss=ids.map(c=>(R[c]||{}).semanal||[]), sem=[...new Set(ss.flat().map(x=>x.semana))].sort();
-    if(!sem.length){ sinDatos(id,'Se calcula desde la próxima corrida del índice.'); return; }
-    const o=baseOpts({layout:{padding:{right:110}},scales:{x:axX(),y:axY(v=>num(v,1)+'%')}}); o.plugins.etiquetasFinales={on:true};
-    draw(id,{type:'line',data:{labels:sem.map(semS),datasets:ids.map((c,i)=>({label:SERIES[c],data:sem.map(w=>{const x=ss[i].find(y=>y.semana===w); return x?x.var:null;}),
-      borderColor:cols[i],backgroundColor:cols[i],borderWidth:c==='TOTAL'?3:2,pointRadius:3,spanGaps:false}))},options:o});
+  const R=D.series[st.reg]||{}, m=_catFrec==='mensual', k=m?'mes':'semana';
+  document.querySelectorAll('#cat-frec button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===_catFrec)));
+  document.getElementById('cat-t1').textContent=`Variación ${m?'mensual':'semanal'} de núcleo, estacionales y regulados`;
+  document.getElementById('cat-t2').textContent=`Variación ${m?'mensual':'semanal'} de bienes y servicios`;
+  const graf=(ids0,id,cols0,cap)=>{
+    const sr=c=>((R[c]||{})[_catFrec]||[]).filter(x=>x.var!=null);
+    const con=ids0.map(c=>sr(c).length>0), ids=ids0.filter((_,i)=>con[i]), cols=cols0.filter((_,i)=>con[i]), faltan=ids0.filter((_,i)=>!con[i]&&R[ids0[i]]);
+    const nota=faltan.map(c=>{ const x=((R[c]||{}).mensual||[]).filter(y=>y.var!=null).pop(); return `${SERIES[c]}: sin variación semanal (se relevan por mes)`+(x?`; ${mesLbl(x.mes)}${x.parcial?' (en curso)':''}: ${pcf(x.var)}`:'')+'.'; }).join(' ');
+    const ps=[...new Set(ids.flatMap(c=>sr(c).map(x=>x[k])))].sort();
+    document.getElementById(cap).textContent=(m?'Precio promedio del mes contra el del mes anterior.':'Precio promedio de cada semana contra el de la semana anterior.')+(nota?' '+nota:'');
+    if(!ps.length){ sinDatos(id,'Se calcula desde la próxima corrida del índice.'); return; }
+    const parc0=p=>ids.some(c=>(sr(c).find(y=>y[k]===p)||{}).parcial);
+    if(m) document.getElementById(cap).textContent+=' '+(ps.length===1?'Mes':'Meses')+': '+ps.map(p=>mesLbl(p)+(parc0(p)?' (en curso)':'')).join(', ')+'.'+(ps.length===1?' Los meses anteriores no se muestran porque su base (octubre de 2026) tiene menos de la mitad de los días relevados.':'');
+    const val=(c,p)=>{ const x=sr(c).find(y=>y[k]===p); return x?x.var:null; }, parc=p=>ids.some(c=>(sr(c).find(y=>y[k]===p)||{}).parcial);
+    if(m){ /* barras: una por categoría, un color por mes (el mes en curso, más claro) */
+      draw(id,{type:'bar',data:{labels:ids.map(c=>SERIES[c]),datasets:ps.map((p,j)=>({label:mesLbl(p)+(parc(p)?' (en curso)':''),data:ids.map(c=>val(c,p)),
+        backgroundColor:parc(p)?css('--accent2'):(j===ps.length-1||j===ps.length-2&&parc(ps[ps.length-1])?css('--accent'):COL_RESTO)}))},
+        options:baseOpts({plugins:{legend:{display:ps.length>1,position:'bottom'}},scales:{x:axX(),y:axY(v=>num(v,1)+'%')}})});
+    } else {
+      draw(id,{type:'line',data:{labels:ps.map(p=>semS(p)+(parc(p)?'*':'')),datasets:ids.map((c,i)=>({label:SERIES[c],data:ps.map(p=>val(c,p)),borderColor:cols[i],backgroundColor:cols[i],
+        borderWidth:c==='TOTAL'?3:2,pointRadius:3,spanGaps:false,segment:{borderDash:s=>parc(ps[s.p1DataIndex])?[5,4]:undefined}}))},
+        options:baseOpts({plugins:{legend:{display:true,position:'bottom'}},scales:{x:axX(),y:axY(v=>num(v,1)+'%')}})});
+    }
   };
-  linea(['TOTAL','NUC','EST','REG'],'c-cat',[css('--ambar'),css('--accent'),css('--cian')||'#138282',css('--resto')]);
-  linea(['BIE','SER'],'c-bys',[css('--accent'),css('--ambar')]);
+  graf(['TOTAL','NUC','EST','REG'],'c-cat',[css('--fg'),COL_CAT.NUC,COL_CAT.EST,COL_CAT.REG],'cat-c1');
+  graf(['TOTAL','BIE','SER'],'c-bys',[css('--fg'),COL_CAT.BIE,COL_CAT.SER],'cat-c2');
 }
 function renderSemanal(){
   const sem=(serie().semanal||[]).filter(x=>x.var!=null), m=st.semModo==='m';
@@ -1730,7 +1796,7 @@ function renderDia(){
     const d7=new Date(e.fecha+'T12:00:00'); d7.setDate(d7.getDate()+7); const f7=d7.toISOString().slice(0,10); const p7=val(k,f7,'despues');
     filas.push({e,k,a,p7:p7&&p7[0]<=u[0]?p7:null,u}); }); });
   const fuera=(Q.eventos||[]).filter(e=>!rubs.some(k=>val(k,e.fecha,'antes')));
-  document.getElementById('t-ev').innerHTML = (Q.eventos||[]).length ? `<thead><tr><th>Evento</th><th>Rubro</th><th class="n">Antes (día)</th><th class="n">A 7 días</th><th class="n">Hasta el último dato</th></tr></thead><tbody>`+
+  if(document.getElementById('t-ev')) document.getElementById('t-ev').innerHTML = (Q.eventos||[]).length ? `<thead><tr><th>Evento</th><th>Rubro</th><th class="n">Antes (día)</th><th class="n">A 7 días</th><th class="n">Hasta el último dato</th></tr></thead><tbody>`+
     filas.map(f=>`<tr><td>${f.k===rubs[0]?`<b>${diaLbl(f.e.fecha)}</b> · ${f.e.url?`<a href="${esc(f.e.url)}" target="_blank" rel="noopener">${esc(f.e.titulo)}</a>`:esc(f.e.titulo)}`:''}</td><td>${esc(nom[f.k]||f.k)}</td><td class="n">${diaLbl(f.a[0])}</td><td class="n">${f.p7?pct((f.p7[1]/f.a[1]-1)*100,2,true):'–'}</td><td class="n">${pct((f.u[1]/f.a[1]-1)*100,2,true)} <span class="muted">al ${diaLbl(f.u[0])}</span></td></tr>`).join('')+
     fuera.map(e=>`<tr><td><b>${diaLbl(e.fecha)}</b> · ${esc(e.titulo)}</td><td colspan="4" class="muted">Fuera de la ventana de datos diarios: no hay un día con datos antes del evento.</td></tr>`).join('')+'</tbody>'
     : '<tbody><tr><td class="muted">Todavía no hay eventos cargados en config/eventos.csv.</td></tr></tbody>';
@@ -2536,10 +2602,10 @@ function render(){
   /* el título sigue al índice elegido: alimentos (división 01) o general (cualquier otro) */
   const h=document.getElementById('titulo-pag'); if(h) h.textContent=st.ser==='01'?'Inflación semanal de alimentos':(st.ser==='TOTAL'?'Inflación semanal general':'Inflación semanal: '+(SERIES[st.ser]||st.ser).toLowerCase());
   renderKpis();
-  if(tab==='res'){ renderSemanal(); renderCategorias(); renderIncidencias(); renderMensual(); }
+  if(tab==='res'){ renderSemanal(); renderMensual(); }
   if(tab==='rot') renderRot();
   if(tab==='rub'){ renderRubros(); renderRegu(); renderReales(); renderPrepagas(); renderFre(); renderComb(); }
-  if(tab==='ser'){ renderTablaSemanal(); renderDia(); renderEmpalme(); renderTablaMensual(); }
+  if(tab==='ser'){ renderFactores(); renderCategorias(); renderDia(); }
   if(tab==='reg'){ renderRegiones(); renderNivReg(); renderGeo(); }
   if(tab==='can') renderCan();
   if(tab==='cad') renderCad();

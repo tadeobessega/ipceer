@@ -334,13 +334,20 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
                             .group_by("periodo", "_div").agg(pl.col("inc").sum(), *([pl.col("parcial").any()] if "parcial" in comp.columns else []))
                             .rename({"_div": "codigo"}).join(div, on=["periodo", "codigo"], how="left")
                             .with_columns(pl.col("_vd").alias("var_pct")).filter(pl.col("var_pct").is_not_null()))
+                tot = {r["periodo"]: r["var_pct"] for r in df.filter(pl.col("region") == reg, pl.col("codigo") == padre,
+                                                                      pl.col("nivel") != "clase").iter_rows(named=True)}
                 filas = []
                 for per in comp["periodo"].unique().sort().to_list()[-n:]:
                     g = comp.filter(pl.col("periodo") == per).sort("inc", descending=True)
-                    filas.append({"periodo": per, "parcial": bool(g["parcial"].any()) if "parcial" in g.columns else False,
-                                  "items": [{"codigo": r["codigo"], "nombre": r.get("nombre") or r["codigo"],
-                                             "inc": round(r["inc"], 4), "var": round(r["var_pct"], 3)}
-                                            for r in g.iter_rows(named=True)]})
+                    items = [{"codigo": r["codigo"], "nombre": r.get("nombre") or r["codigo"],
+                              "inc": round(r["inc"], 4), "var": round(r["var_pct"], 3)} for r in g.iter_rows(named=True)]
+                    # lo que no explican las clases con precios propios (rubros con modelo, servicios de otras fuentes,
+                    # niveles intermedios con ponderación propia) queda explícito para que el total sume la variación publicada
+                    if tot.get(per) is not None:
+                        res = tot[per] - sum(x["inc"] for x in items)
+                        if abs(res) >= 0.0005:
+                            items.append({"codigo": "otros", "nombre": "Rubros sin precios propios", "inc": round(res, 4), "var": None, "otros": True})
+                    filas.append({"periodo": per, "parcial": bool(g["parcial"].any()) if "parcial" in g.columns else False, "items": items})
                 out.setdefault(reg, {}).setdefault(padre, {})[frec] = filas
     return out
 

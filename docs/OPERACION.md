@@ -110,3 +110,5 @@ otros ya están haciendo el trabajo, no hace falta "pasarle la posta".
 - Commits con la atribución que pida el entorno; nunca subir secretos.
 
 - 2026-12-08: el cálculo del tablero en GitHub pasó los 30 minutos (más semanas y fuentes; el checkout de `datos-base` ya tarda unos 24). Tope del cálculo subido a 45 minutos y el del trabajo a 100.
+
+- 2026-12-11: telefonía se cortaba por tiempo desde el 6/12 (el checkout de `datos-base` pasó los 20 minutos) y no guardaba lo relevado. Ahora guarda apenas termina de relevar, baja de `datos-base` solo `combustibles/surtidor` (sparse, sin blobs), el tope es de 45 minutos y avisa también si se cancela.

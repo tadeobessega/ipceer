@@ -18,7 +18,7 @@ concurrency:
 jobs:
   relevar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: sepa-archivo
@@ -41,10 +41,17 @@ jobs:
           fi
       - name: Relevar
         run: ipceer telefonia
+      - name: Guardar
+        run: |
+          tar -czf telefonia.tar.gz -C data/otras telefonia
+          gh release upload "$TAG" telefonia.tar.gz --clobber
+      # de datos-base solo hace falta la carpeta del surtidor: bajar la rama entera tarda más de 20 minutos
       - uses: actions/checkout@v4
         with:
           ref: datos-base
           path: base
+          filter: blob:none
+          sparse-checkout: combustibles/surtidor
       - name: Precios en surtidor (D-60)
         run: |
           activos=$(gh release view "$TAG" --json assets -q '.assets[].name')
@@ -59,12 +66,8 @@ jobs:
           timeout 900 ipceer surtidor
           tar -czf surtidor.tar.gz -C data/combustibles surtidor
           gh release upload "$TAG" surtidor.tar.gz --clobber
-      - name: Guardar
-        run: |
-          tar -czf telefonia.tar.gz -C data/otras telefonia
-          gh release upload "$TAG" telefonia.tar.gz --clobber
       - name: Avisar si falló
-        if: failure()
+        if: failure() || cancelled()
         run: |
           gh issue create -R "$GITHUB_REPOSITORY" --title "Falló el relevamiento de precios publicados ($(date -u +%F))" \
             --body "Corrida: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Lo guardado antes queda como estaba." || true

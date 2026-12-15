@@ -1,0 +1,49 @@
+clase,proxy,mes_actual,traspaso,b,n,MAE,sesgo,corr,nov_pred,nov_indec
+Carnes,Cañuelas novillito,0.5,b estimado,0.7,26,1.43,0.77,0.85,-1.33,0.0
+Carnes,Cañuelas consumo (novillito+vaquillona),0.5,b estimado,0.69,26,1.46,0.78,0.86,-1.33,0.0
+Carnes,Cañuelas novillito,0.5,b=1,1.0,26,1.82,-0.2,0.85,-1.9,0.0
+Carnes,Cañuelas consumo (novillito+vaquillona),1.0,b estimado,0.56,26,1.87,1.24,0.76,-0.88,0.0
+Carnes,Cañuelas novillito,1.0,b estimado,0.56,26,1.89,1.2,0.74,-1.19,0.0
+Carnes,Cañuelas consumo (novillito+vaquillona),0.5,b=1,1.0,26,1.94,-0.21,0.86,-1.92,0.0
+Carnes,Cañuelas consumo (novillito+vaquillona),0.0,b estimado,0.54,26,1.98,1.23,0.69,-1.21,0.0
+Carnes,Cañuelas novillito,0.0,b estimado,0.55,26,1.99,1.21,0.7,-0.93,0.0
+Carnes,Cañuelas total,0.5,b estimado,0.58,26,2.43,1.05,0.47,-1.15,0.0
+Carnes,Cañuelas total,0.0,b estimado,0.43,26,2.63,1.47,0.38,-0.57,0.0
+Carnes,Cañuelas novillito,0.0,b=1,1.0,26,2.73,-0.22,0.7,-1.69,0.0
+Carnes,Cañuelas consumo (novillito+vaquillona),0.0,b=1,1.0,26,2.77,-0.25,0.69,-2.26,0.0
+Carnes,Cañuelas novillito,1.0,b=1,1.0,26,2.8,-0.18,0.74,-2.11,0.0
+Carnes,Cañuelas total,1.0,b estimado,0.43,26,2.83,1.69,0.35,-1.13,0.0
+Carnes,Cañuelas consumo (novillito+vaquillona),1.0,b=1,1.0,26,2.92,-0.16,0.76,-1.57,0.0
+Carnes,Cañuelas total,0.5,b=1,1.0,26,2.94,-0.35,0.47,-1.99,0.0
+Carnes,Cañuelas total,1.0,b=1,1.0,26,3.88,-0.13,0.35,-2.65,0.0
+Carnes,Cañuelas total,0.0,b=1,1.0,26,3.94,-0.57,0.38,-1.33,0.0
+Frutas,MC 4 del INDEC,1.0,b estimado,0.32,8,3.14,0.49,0.65,1.12,2.9
+Frutas,MC 4 del INDEC,0.5,b estimado,0.25,8,3.37,0.6,0.5,1.67,2.9
+Frutas,MC 4 del INDEC,0.0,b estimado,0.12,8,4.01,0.1,0.25,1.19,2.9
+Frutas,MC 10 especies,0.0,b estimado,0.12,8,4.09,-0.36,0.2,-0.62,2.9
+Frutas,MC 10 especies,0.5,b estimado,0.12,8,4.15,-0.48,0.14,-0.19,2.9
+Frutas,MC 10 especies,1.0,b estimado,0.04,8,4.68,-1.05,0.02,0.07,2.9
+Frutas,MC 4 del INDEC,1.0,b=1,1.0,8,6.47,2.68,0.65,3.49,2.9
+Frutas,MC 10 especies,1.0,b=1,1.0,8,6.63,2.15,0.02,2.0,2.9
+Frutas,MC 10 especies,0.5,b=1,1.0,8,6.78,2.73,0.14,-1.61,2.9
+Frutas,MC 4 del INDEC,0.5,b=1,1.0,8,7.36,4.18,0.5,6.76,2.9
+Frutas,MC 10 especies,0.0,b=1,1.0,8,7.71,3.31,0.2,-5.23,2.9
+Frutas,MC 4 del INDEC,0.0,b=1,1.0,8,8.7,5.69,0.25,10.04,2.9
+Verduras,MC ponderada,1.0,b estimado,0.59,8,2.24,0.58,0.94,-12.05,-7.2
+Verduras,MC 6 del INDEC,1.0,b estimado,0.64,8,2.81,0.19,0.89,-9.72,-7.2
+Verduras,MC ponderada,0.5,b estimado,0.68,8,3.79,0.44,0.86,-4.41,-7.2
+Verduras,MC 14 especies,0.5,b estimado,0.65,8,3.82,2.05,0.82,0.08,-7.2
+Verduras,MC ponderada,0.5,b=1,1.0,8,4.27,-2.57,0.86,-6.47,-7.2
+Verduras,MC 6 del INDEC,0.5,b estimado,0.68,8,4.49,1.05,0.75,0.24,-7.2
+Verduras,MC 6 del INDEC,1.0,b=1,1.0,8,4.97,-3.63,0.89,-15.08,-7.2
+Verduras,MC ponderada,1.0,b=1,1.0,8,5.4,-3.59,0.94,-20.36,-7.2
+Verduras,MC 14 especies,0.5,b=1,1.0,8,5.68,-0.96,0.82,0.12,-7.2
+Verduras,MC 6 del INDEC,0.5,b=1,1.0,8,5.78,-1.85,0.75,0.36,-7.2
+Verduras,MC 14 especies,1.0,b estimado,0.47,8,6.22,2.22,0.66,-8.94,-7.2
+Verduras,MC 6 del INDEC,0.0,b estimado,0.42,8,6.57,3.93,0.4,6.57,-7.2
+Verduras,MC 14 especies,0.0,b estimado,0.44,8,6.63,4.72,0.65,8.49,-7.2
+Verduras,MC ponderada,0.0,b estimado,0.36,8,6.74,3.53,0.35,2.64,-7.2
+Verduras,MC 14 especies,1.0,b=1,1.0,8,7.56,-2.83,0.66,-18.84,-7.2
+Verduras,MC 14 especies,0.0,b=1,1.0,8,9.02,0.92,0.65,19.09,-7.2
+Verduras,MC 6 del INDEC,0.0,b=1,1.0,8,10.41,-0.06,0.4,15.79,-7.2
+Verduras,MC ponderada,0.0,b=1,1.0,8,11.23,-1.55,0.35,7.42,-7.2

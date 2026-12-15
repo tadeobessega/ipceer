@@ -185,10 +185,8 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
     archivos = sorted((dir_panel / "diario").glob("*.parquet"))
     fechas = [dt.date.fromisoformat(a.stem) for a in archivos]
     semanas: dict[str, pl.DataFrame] = {}
-    nov: pl.DataFrame | None = None
     prev = None
     filas_dia, pares_dia = [], []
-    primero_nov = ultimo_nov = None
     for f, a in zip(fechas, archivos):
         d = leer_dia(a)
         pares_dia.append(d.height)
@@ -202,11 +200,6 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
         prev = (f, d.select(CLAVE + ["lp"]))
         s = semana_iso(f)
         semanas[s] = _acumular(semanas.get(s), d)
-        if f.strftime("%Y-%m") == "2026-11":
-            nov = _acumular(nov, d)
-            if primero_nov is None:
-                primero_nov = d.select(CLAVE + ["lp"])
-            ultimo_nov = (f, d.select(CLAVE + ["lp"]))
         del d
     res["cobertura_diaria"] = {"dias": [f.isoformat() for f in fechas], "pares_por_dia": pares_dia}
     res["diario"] = filas_dia
@@ -214,13 +207,6 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
     for f in fechas:
         dias_sem.setdefault(semana_iso(f), []).append(f)
     res["semanas_diario"] = [{"semana": s, "dias": len(v), "desde": min(v).isoformat(), "hasta": max(v).isoformat()} for s, v in sorted(dias_sem.items())]
-
-    oct_raw = pl.read_parquet(dir_panel / "mensual" / "2026-10.parquet", columns=CLAVE + ["precio_lista", "precio_efectivo", "dias_con_datos"])
-    res["base_octubre_dias"] = int(oct_raw["dias_con_datos"][0])
-    res["noviembre_dias"] = int(sum(1 for f in fechas if f.strftime("%Y-%m") == "2026-11"))
-    oct_m = oct_raw.select(CLAVE + [pl.col("precio_lista").log().alias("lp")])
-    oct_e = oct_raw.select(CLAVE + [pl.col("precio_efectivo").log().alias("lp")])
-    nov_l, nov_e = _media(nov), _media(nov, True)
 
     # ---- C. Semana a semana --------------------------------------------------------------------------
     paneles: dict[str, pl.DataFrame] = {}
@@ -288,25 +274,14 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
     pc = ponderadores_clase(tab)
     pesos_n = peso_nacional_clase(tab)
     res["nombres_clases"] = {k: tab["nombres"].get(k, k) for k in tab["nombres"]}
-    # (1) semana 44 -> semana 48: 28 días entre promedios semanales (medida principal)
-    res["horizonte_mes_semanas"] = bloque(pares_variacion(paneles["2026-W44"], paneles["2026-W48"], clases))
-    res["horizonte_mes_semanas"]["desde"], res["horizonte_mes_semanas"]["hasta"] = "2026-W44", "2026-W48"
-    # (2) 1/11 -> 30/11, punto a punto (29 días)
-    # (3) promedio de noviembre contra los 8 días de octubre (horizonte efectivo ~18 días)
-    res["nov_vs_oct8"] = bloque(pares_variacion(oct_m, nov_l, clases), detalle=False)
-    # robustez: precio efectivo en (3)
-    re_, _ = resumen_pares(pares_variacion(oct_e, nov_e))
-    res["nov_vs_oct8_efectivo"] = {k: re_[k] for k in ("pares_validos", "pct_igual", "pct_sube", "pct_baja", "var_jevons", "media_suben", "media_bajan")}
-    # robustez con precio efectivo en (2), que se calcula desde los diarios de esas dos fechas
-    p1e = leer_dia(archivos[fechas.index(dt.date(2026, 11, 1))]).select(CLAVE + [pl.col("lpe").alias("lp")])
-    p30e = leer_dia(archivos[fechas.index(ultimo_nov[0])]).select(CLAVE + [pl.col("lpe").alias("lp")])
-    re2, _ = resumen_pares(pares_variacion(p1e, p30e))
-    res["intramensual_efectivo"] = {k: re2[k] for k in ("pares_validos", "pct_igual", "pct_sube", "pct_baja", "var_jevons", "media_suben", "media_bajan")}
-
-    # ---- E. Dentro del mes: primer día vs último día de noviembre ------------------------------------
-    re_ = bloque(pares_variacion(primero_nov, ultimo_nov[1], clases), detalle=False)
-    re_["dias"] = (ultimo_nov[0] - dt.date(2026, 11, 1)).days
-    res["intramensual_1_a_30"] = re_
+    # semana completa más reciente y la de 4 semanas antes: 28 días entre promedios semanales (medida principal)
+    completas = [r["semana"] for r in res["semanas_diario"] if r["dias"] >= 7 or r["semana"] in paneles]
+    ult_c = max(w for w in completas if w in paneles)
+    ini_c = orden[orden.index(ult_c) - 4]
+    res["horizonte_mes_semanas"] = bloque(pares_variacion(paneles[ini_c], paneles[ult_c], clases))
+    res["horizonte_mes_semanas"]["desde"], res["horizonte_mes_semanas"]["hasta"] = ini_c, ult_c
+    res["ultima_semana_completa"] = ult_c
+    res["ultimo_dia"] = fechas[-1].isoformat()
 
     # ---- F. Otros períodos: semana 17 -> 18 de 2025 ---------------------------------------------------
     def _w(p):
@@ -315,14 +290,6 @@ def calcular(dir_panel: Path, json_tablero: Path, dir_datos: Path | None = None)
     r25, p25 = resumen_pares(j25)
     r25["hist"] = histograma(p25[np.abs(p25) >= 0.05], 1.0, -15.0, 20.0)
     res["semana_2025_w17_w18"] = r25
-
-    # ---- G. Acumulado abril 2025 -> octubre 2026 -------------------------------------------------------
-    a25 = pl.read_parquet(dir_panel / "mensual" / "2025-04.parquet", columns=CLAVE + ["precio_lista", "clase"])
-    j18 = pares_variacion(a25.select(CLAVE + [pl.col("precio_lista").log().alias("lp")]), oct_m, a25.select(CLAVE + ["clase"]).unique(CLAVE))
-    r18, p18 = resumen_pares(j18, (0.1, 10.0))
-    r18["hist"] = histograma(p18, 10.0, -50.0, 250.0)
-    r18["frecuentes"] = frecuentes(np.round(p18 / 5) * 5, 0, 15)
-    res["acumulado_abr25_oct26"] = r18
 
     # ---- H. Lo publicado por el IPCEER ---------------------------------------------------------------
     res["publicado"] = publicado(tab)

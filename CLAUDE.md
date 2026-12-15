@@ -20,7 +20,7 @@ IPC del INDEC. Qué es y cómo se instala: `README.md`. Todas las decisiones de 
 
 ## Informe de distribución y dispersión de la inflación (1/12/2026)
 `scripts/informe_inflacion/` arma un informe (INDEC contra IPCEER: distribución de aumentos, números frecuentes,
-dispersión, comparación con meses anteriores). Salida de la primera corrida: `informes/inflacion_2026-11/`.
+dispersión, comparación con meses anteriores). Última corrida (15/12/2026, INDEC hasta noviembre, IPCEER hasta el 14/12): `informes/inflacion_2026-12/`.
 ```
 python -m scripts.informe_inflacion.bajar_datos --destino DATOS          # >1 GB; INDEC + release + rama datos-base
 python -m scripts.informe_inflacion.armar_informe --datos DATOS --salida informes/NUEVO --embebido
@@ -41,3 +41,8 @@ Requiere `polars pandas numpy scipy pyarrow xlrd openpyxl`. Las series del INDEC
 ## Entorno de las sesiones en la nube
 - `gh` solo anda por REST (`gh api repos/...`); `gh release download` y GraphQL están bloqueados.
 - Desarrollar en la rama que indique la sesión; no abrir PR sin que se pida.
+
+## Actualizar el informe
+1. INDEC: bajar de nuevo `serie_ipc_divisiones.csv`, `serie_ipc_aperturas.csv` y `sh_ipc_precios_promedio.xls` (salen a mediados de mes).
+2. IPCEER: `datos_github.json` del release y los paneles diarios nuevos de la rama `datos-base` (`bajar_datos` hace todo).
+3. `armar_informe` toma solo la última semana completa y el último día disponible; no hay fechas fijas en el código ni en la plantilla.

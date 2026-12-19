@@ -416,48 +416,88 @@ def leer_dia(rutas: list[Path]) -> pl.DataFrame:
 
 def construir_paneles(cfg: Config) -> dict:
     """Consolida los días en meses y semanas con el formato del panel de SEPA. Se rehace entero en
-    cada corrida (son archivos chicos), así un cambio en las reglas de clases se aplica hacia atrás."""
+    cada corrida, así un cambio en las reglas de clases se aplica hacia atrás.
+
+    Va día por día para no cargar todo junto (D-88): cada día se clasifica (con las clases ya
+    resueltas guardadas entre días), se queda solo con lo clasificado y se guarda reducido en una
+    carpeta temporal; después cada período lee solo sus días, agrega por artículo y recién al final
+    se abre en regiones. Con todos los días en memoria y abiertos en seis regiones el cálculo pasaba
+    los 16 GB del runner de GitHub."""
+    import shutil
+    import tempfile
     from .panel import id_semana
     dias = dias_web(cfg)
     if not dias:
         return {"dias": 0}
     cl = ClasesWeb(cfg.dir_config / "web" / "clases.yaml")
     regs = {t["id"]: (REGIONES if t.get("regiones") in (None, "todas") else list(t["regiones"])) for t in tiendas(cfg)}
-    partes = []
-    for f, rutas in dias.items():
-        try:
-            partes.append(leer_dia(rutas).with_columns(pl.lit(f).alias("fecha")))
-        except Exception as e:
-            log.warning("Web %s: %s", f, e)
-    if not partes:
-        return {"dias": 0}
-    todo = clasificar(pl.concat(partes, how="diagonal_relaxed"), cl)
-    resumen_cl = (todo.filter(pl.col("fecha") == todo["fecha"].max()).group_by("clase")
-                  .agg(pl.len().alias("articulos"), pl.col("tienda").n_unique().alias("tiendas")).sort("clase"))
-    todo = todo.filter(pl.col("clase").is_not_null())
     reg_df = pl.DataFrame([{"tienda": t, "region": r} for t, rs in regs.items() for r in rs])
-    todo = todo.join(reg_df, on="tienda", how="inner").with_columns(
-        (pl.lit("web:") + pl.col("tienda")).alias("id_comercio"), pl.lit("1").alias("id_bandera"),
-        pl.col("sku").alias("id_producto"), pl.col("multiplicador").cast(pl.Utf8).alias("cantidad"),
-        pl.col("unidad").fill_null("un"),
-        pl.col("fecha").str.slice(0, 7).alias("_mes"),
-        pl.col("fecha").map_elements(lambda s: id_semana(date.fromisoformat(s)), return_dtype=pl.Utf8).alias("_sem"))
-    hechos = {}
-    for frecuencia, col in (("mensual", "_mes"), ("semanal", "_sem")):
-        dest = cfg.ruta("panel_diario").parent / f"web_{frecuencia}"
-        dest.mkdir(parents=True, exist_ok=True)
-        for viejo in dest.glob("*.parquet"):
-            viejo.unlink()
-        for (per,), g in todo.group_by([col]):
-            n_dias = g["fecha"].n_unique()
-            panel = g.group_by(CLAVE).agg(
-                pl.col("precio_lista").log().mean().exp(), pl.col("precio").log().mean().exp().alias("precio_efectivo"),
-                pl.col("fecha").n_unique().alias("n_dias"), pl.lit(1.0).alias("n_sucursales"),
-                pl.col("nombre").last().alias("descripcion"), pl.col("marca").last(), pl.lit("0").alias("es_ean"),
-                pl.col("clase").last(),
-            ).with_columns(pl.lit(per).alias("periodo"), pl.lit(n_dias).alias("dias_con_datos"))
-            panel.write_parquet(dest / f"{per}.parquet", compression="zstd")
-            hechos.setdefault(frecuencia, {})[per] = panel.height
+    cache: dict[tuple, str | None] = {}
+    tmp = Path(tempfile.mkdtemp(prefix="ipceer_web_"))
+    try:
+        leidos: dict[str, Path] = {}
+        resumen_cl = None
+        ultimo = max(dias)
+        for f in sorted(dias):
+            try:
+                df = leer_dia(dias[f])
+            except Exception as e:
+                log.warning("Web %s: %s", f, e)
+                continue
+            pares = df.select("categoria", "nombre").unique()
+            nuevos = [(c, n) for c, n in pares.iter_rows() if (c, n) not in cache]
+            for c, n in nuevos:
+                cache[(c, n)] = cl.clase(c, n)
+            mapa = pl.DataFrame({"categoria": [c for c, _ in pares.iter_rows()], "nombre": [n for _, n in pares.iter_rows()],
+                                 "clase": [cache[k] for k in pares.iter_rows()]},
+                                schema={"categoria": pl.Utf8, "nombre": pl.Utf8, "clase": pl.Utf8})
+            # claves auxiliares sin nulos: el parámetro para unir nulos cambió de nombre entre versiones de Polars
+            k = [pl.col("categoria").fill_null("\x00").alias("_c"), pl.col("nombre").fill_null("\x00").alias("_n")]
+            df = df.with_columns(k).join(mapa.with_columns(k).drop("categoria", "nombre"), on=["_c", "_n"], how="left").drop("_c", "_n")
+            if f == ultimo:
+                resumen_cl = (df.group_by("clase").agg(pl.len().alias("articulos"), pl.col("tienda").n_unique().alias("tiendas"))
+                              .sort("clase"))
+            df = (df.filter(pl.col("clase").is_not_null(), pl.col("tienda").is_in(list(regs)))
+                  .select("tienda", "sku", "multiplicador", "unidad", "precio_lista", "precio", "nombre", "marca", "clase")
+                  .with_columns(pl.lit(f).alias("fecha")))
+            if df.is_empty():
+                continue
+            df.write_parquet(tmp / f"{f}.parquet")
+            leidos[f] = tmp / f"{f}.parquet"
+            del df
+        if not leidos:
+            return {"dias": 0}
+        hechos = {}
+        for frecuencia, clave_per in (("mensual", lambda s: s[:7]), ("semanal", lambda s: id_semana(date.fromisoformat(s)))):
+            dest = cfg.ruta("panel_diario").parent / f"web_{frecuencia}"
+            dest.mkdir(parents=True, exist_ok=True)
+            for viejo in dest.glob("*.parquet"):
+                viejo.unlink()
+            periodos: dict[str, list[str]] = {}
+            for f in leidos:
+                periodos.setdefault(clave_per(f), []).append(f)
+            for per, fs in sorted(periodos.items()):
+                g = pl.concat([pl.read_parquet(leidos[f]) for f in sorted(fs)], how="diagonal_relaxed")
+                art = g.group_by(["tienda", "sku", "multiplicador", "unidad"], maintain_order=True).agg(
+                    pl.col("precio_lista").log().mean().exp(), pl.col("precio").log().mean().exp().alias("precio_efectivo"),
+                    pl.col("fecha").n_unique().alias("n_dias"),
+                    pl.col("nombre").last().alias("descripcion"), pl.col("marca").last(), pl.col("clase").last())
+                n_dias = g["fecha"].n_unique()
+                del g
+                panel = (art.join(reg_df, on="tienda", how="inner").with_columns(
+                    (pl.lit("web:") + pl.col("tienda")).alias("id_comercio"), pl.lit("1").alias("id_bandera"),
+                    pl.col("sku").alias("id_producto"), pl.col("multiplicador").cast(pl.Utf8).alias("cantidad"),
+                    pl.col("unidad").fill_null("un"), pl.lit(1.0).alias("n_sucursales"), pl.lit("0").alias("es_ean"),
+                    pl.lit(per).alias("periodo"), pl.lit(n_dias).alias("dias_con_datos"))
+                    .select(*CLAVE, "precio_lista", "precio_efectivo", "n_dias", "n_sucursales", "descripcion", "marca",
+                            "es_ean", "clase", "periodo", "dias_con_datos"))
+                panel.write_parquet(dest / f"{per}.parquet", compression="zstd")
+                hechos.setdefault(frecuencia, {})[per] = panel.height
+                del art, panel
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if resumen_cl is None:
+        resumen_cl = pl.DataFrame(schema={"clase": pl.Utf8, "articulos": pl.UInt32, "tiendas": pl.UInt32})
     return {"dias": len(dias), "desde": min(dias), "hasta": max(dias), "paneles": hechos,
             "clases": [{"clase": c, "nombre": cl.nombres.get(c, "sin clase") if c else "sin clase (no se usa)",
                         "articulos": a, "tiendas": t} for c, a, t in resumen_cl.iter_rows()]}

@@ -13,7 +13,7 @@ def idx_sem(pesos):
     s.index=[sem(str(d.date())) for d in s.index]; return s.groupby(level=0).mean()
 X={'01.1.7':idx_sem({'PAPA':38,'TOMATE':13,'CEBOLLA':13,'ZAPALLO':7,'LECHUGA':3,'BATATA':1.3}),'01.1.6':idx_sem({'NARANJA':18,'BANANA':16,'MANZANA':13,'LIMON':8})}
 ms=json.load(open('/tmp/mag_sem.json')); X['01.1.2']=pd.Series({k:np.log(v['NOVILLITOS']['precio']) for k,v in ms.items() if 'NOVILLITOS' in v}).sort_index()
-semanas=['2026-W45','2026-W46','2026-W47','2026-W48','2026-W49','2026-W50','2026-W51']
+semanas=['2026-W52','2026-W45','2026-W46','2026-W47','2026-W48','2026-W49','2026-W50','2026-W51']
 def proxy_sem(c,s):
     """Traspaso semanal: el cambio de la media móvil de 4 semanas del mayorista (equivale al promedio mensual) con los coeficientes mensuales del modelo; la constante, repartida en 4,33 semanas."""
     x=X[c]; ma=x.rolling(4,min_periods=2).mean(); g=ma.diff()*100; k=coef(mod[c]); i=list(g.index).index(s)

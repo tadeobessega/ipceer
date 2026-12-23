@@ -76,30 +76,68 @@ def _numero(col: str) -> pl.Expr:
     return pl.col(col).str.replace_all(",", ".").cast(pl.Float64, strict=False)
 
 
-def _iterar_comercios(ruta_zip: Path):
-    """Devuelve (nombre, {archivo: bytes}) por cada comercio dentro del zip diario."""
+ARCHIVOS_COMERCIO = ("comercio.csv", "sucursales.csv", "productos.csv")
 
-    def recorrer(zf: zipfile.ZipFile, prefijo: str):
-        grupos: dict[str, dict[str, bytes]] = defaultdict(dict)
-        for nombre in zf.namelist():
-            if nombre.endswith("/"):
+
+def _recorrer_zip(zf: zipfile.ZipFile, prefijo: str):
+    grupos: dict[str, dict[str, bytes]] = defaultdict(dict)
+    for nombre in zf.namelist():
+        if nombre.endswith("/"):
+            continue
+        pp = PurePosixPath(nombre)
+        if pp.suffix.lower() == ".zip":
+            try:
+                interno = zipfile.ZipFile(io.BytesIO(zf.read(nombre)))
+            except zipfile.BadZipFile:
+                log.warning("Zip interno vacío o dañado, se omite: %s", nombre)
                 continue
-            pp = PurePosixPath(nombre)
-            if pp.suffix.lower() == ".zip":
-                try:
-                    interno = zipfile.ZipFile(io.BytesIO(zf.read(nombre)))
-                except zipfile.BadZipFile:
-                    log.warning("Zip interno vacío o dañado, se omite: %s", nombre)
-                    continue
-                with interno:
-                    yield from recorrer(interno, f"{prefijo}{pp.stem}/")
-            elif pp.name.lower() in ("comercio.csv", "sucursales.csv", "productos.csv"):
-                grupos[str(pp.parent)][pp.name.lower()] = zf.read(nombre)
-        for carpeta, archivos in grupos.items():
-            yield f"{prefijo}{carpeta}", archivos
+            with interno:
+                yield from _recorrer_zip(interno, f"{prefijo}{pp.stem}/")
+        elif pp.name.lower() in ARCHIVOS_COMERCIO:
+            grupos[str(pp.parent)][pp.name.lower()] = zf.read(nombre)
+    for carpeta, archivos in grupos.items():
+        yield f"{prefijo}{carpeta}", archivos
 
+
+def _recorrer_tar_zst(ruta: Path):
+    """Días del archivo público (D-89): los mismos csv en un .tar.zst, leído de corrido, sin descomprimirlo
+    en el disco. Algunos días de enero y febrero de 2025 traen adentro los zips de cada comercio."""
+    import tarfile
+
+    import zstandard
+
+    carpeta, archivos = None, {}
+    with open(ruta, "rb") as f:
+        with tarfile.open(fileobj=zstandard.ZstdDecompressor().stream_reader(f), mode="r|") as t:
+            for m in t:
+                if not m.isfile():
+                    continue
+                pp = PurePosixPath(m.name)
+                if pp.suffix.lower() == ".zip":
+                    try:
+                        interno = zipfile.ZipFile(io.BytesIO(t.extractfile(m).read()))
+                    except zipfile.BadZipFile:
+                        log.warning("Zip interno vacío o dañado, se omite: %s", m.name)
+                        continue
+                    with interno:
+                        yield from _recorrer_zip(interno, f"{pp.stem}/")
+                elif pp.name.lower() in ARCHIVOS_COMERCIO:
+                    if archivos and str(pp.parent) != carpeta:
+                        yield carpeta, archivos
+                        archivos = {}
+                    carpeta = str(pp.parent)
+                    archivos[pp.name.lower()] = t.extractfile(m).read()
+    if archivos:
+        yield carpeta, archivos
+
+
+def _iterar_comercios(ruta_zip: Path):
+    """Devuelve (nombre, {archivo: bytes}) por cada comercio dentro del archivo diario (zip o .tar.zst)."""
+    if str(ruta_zip).endswith(".tar.zst"):
+        yield from _recorrer_tar_zst(ruta_zip)
+        return
     with zipfile.ZipFile(ruta_zip) as zf:
-        yield from recorrer(zf, "")
+        yield from _recorrer_zip(zf, "")
 
 
 _MUNI_CACHE: dict = {}

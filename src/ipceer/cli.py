@@ -11,6 +11,7 @@ Comandos:
   validar --indec CSV    compara las divisiones con el IPC del INDEC
   indec                  baja las series del IPC del INDEC a data/indec
   historico              procesa la base 2016-2018 de Precios Claros (Zenodo)
+  archivo-publico        baja el archivo público de SEPA, día por día desde agosto de 2024 (D-89)
 """
 
 from __future__ import annotations
@@ -633,6 +634,15 @@ def cmd_historico(cfg, args):
         json.dumps({"procesados_en_este_lote": n, "faltan": faltan}), encoding="utf-8")
 
 
+def cmd_archivo_publico(cfg, args):
+    """Archivo público de SEPA desde agosto de 2024 (D-89). Termina con error si no pudo seguir."""
+    from . import archivo_publico
+    e = archivo_publico.bajar(cfg, args.minutos, args.libre_gb)
+    print(json.dumps(e, ensure_ascii=False))
+    if e["motivo"] not in ("completo", "tiempo"):
+        sys.exit(1)
+
+
 def cmd_reporte(cfg, args):
     rutas = sorted(cfg.ruta("panel_mensual").glob("*.parquet"))
     if not rutas:
@@ -710,6 +720,10 @@ def main(argv=None):
     h.add_argument("--hasta")
     h.add_argument("--lote", type=int, help="procesa a lo sumo esta cantidad de días y termina")
     h.set_defaults(fn=cmd_historico)
+    a = sub.add_parser("archivo-publico", help="archivo público de SEPA, un archivo por día desde agosto de 2024 (D-89)")
+    a.add_argument("--minutos", type=float, help="corta después de estos minutos (sigue en la próxima corrida)")
+    a.add_argument("--libre-gb", type=float, default=30, help="corta si quedarían menos GB libres en el disco")
+    a.set_defaults(fn=cmd_archivo_publico)
     r = sub.add_parser("reporte-clasificacion")
     r.add_argument("-n", type=int, default=500)
     r.set_defaults(fn=cmd_reporte)

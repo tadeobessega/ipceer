@@ -3,6 +3,8 @@
 #   1. zips sepa_AAAA-MM-DD.zip de los últimos 14 días que falten en el release sepa-archivo;
 #   2. paneles diarios que falten en la rama datos-base (subir_paneles.py);
 #   3. latido mínimo estado_<nodo>.json si el de GitHub es más viejo (lo lee vigilancia.yml).
+# Antes de eso, en la ThinkPad (o con IPCEER_HISTORICO=1), deja bajando en segundo plano el archivo público
+# de SEPA desde agosto de 2024 (sepa_historico.ps1, D-89): no demora la subida ni depende de GitHub.
 # Lo llaman actualizar_todo.ps1 (apenas termina SEPA, antes de lo largo) y guardia.ps1 (cada 2 h).
 param([switch]$SinLatido)
 $ErrorActionPreference = "Continue"
@@ -12,6 +14,9 @@ $R = "tadeobessega/ipceer"
 $Nodo = if ($env:IPCEER_NODO) { $env:IPCEER_NODO.ToLower() } else { "hp15" }
 $ArchivoSepa = if ($env:IPCEER_ARCHIVO) { $env:IPCEER_ARCHIVO } else { "$env:USERPROFILE\Documents\SEPA" }
 $Py = if (Test-Path "$Repo\.venv\Scripts\python.exe") { "$Repo\.venv\Scripts\python.exe" } else { "python" }
+if (($Nodo -eq "thinkpad" -or $env:IPCEER_HISTORICO -eq "1") -and (Test-Path "$Repo\scripts\sepa_historico.ps1")) {
+  & powershell -NoProfile -ExecutionPolicy Bypass -File "$Repo\scripts\sepa_historico.ps1" -EnSegundoPlano 2>&1 | Write-Output
+}
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Write-Output "subir_sepa: falta GitHub CLI"; exit 1 }
 cmd /c "gh auth status >nul 2>&1"
 if ($LASTEXITCODE -ne 0) { Write-Output "subir_sepa: GitHub CLI no está conectado"; exit 1 }

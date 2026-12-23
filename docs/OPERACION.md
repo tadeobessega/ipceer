@@ -114,3 +114,5 @@ otros ya están haciendo el trabajo, no hace falta "pasarle la posta".
 - 2026-12-11: telefonía se cortaba por tiempo desde el 6/12 (el checkout de `datos-base` pasó los 20 minutos) y no guardaba lo relevado. Ahora guarda apenas termina de relevar, baja de `datos-base` solo `combustibles/surtidor` (sparse, sin blobs), el tope es de 45 minutos y avisa también si se cancela.
 
 - 2026-12-18: `tablero` falló en todas las corridas del 15/12 al 18/12 por memoria (el runner se perdía a los 3 minutos del cálculo, en `web.construir_paneles`). Arreglado en D-88 sin cambiar resultados.
+
+- 2026-12-23: la ThinkPad baja el archivo público de SEPA desde agosto de 2024 (D-89) a `Documents\SEPA\historico`, un `.tar.zst` por día (unos 40 GB en total). `subir_sepa.ps1` lo deja corriendo en segundo plano cada vez que pasa la guardia; sigue donde quedó, no repite los días que ya están como zip oficial, corta si quedarían menos de 30 GB libres y avisa en Windows si falla. Avance en `Documents\SEPA\historico\estado.json`; registro en `logs\sepa_historico_AAAA-MM.log`. Otra PC lo puede bajar con `IPCEER_HISTORICO=1`.

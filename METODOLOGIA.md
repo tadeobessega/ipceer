@@ -1131,6 +1131,25 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Semanal.** Las estaciones dejaron de informar en "Precios en surtidor": al 2/11, el 17% de los precios vigentes se había actualizado en la última semana y el 58% en los últimos 30 días; en la semana 46, el 0,8%, y desde la 47, menos del 0,5%. Esos precios quietos entraban como variación cero. No lo son: de los que figuran vigentes con fecha de septiembre u octubre, el 57% ya tenía otro precio en las declaraciones de noviembre de la Res. 1104. Desde ahora un período vale solo si se actualizó al menos el 5% de los precios en la semana o el 30% en el mes (`indice.servicios.surtidor`); si no, queda sin dato. Hoy no pasa ninguna semana desde la 46: combustibles vuelve a no tener fuente semanal y entra al mensual cuando Energía publica (noviembre salió el 21/12).
   - **Avisos.** GitHub no llega al portal de Energía y el paso terminaba bien igual, así que nadie se enteró de que la última copia era del 18/11. Ahora la PC sube sus copias a `datos-base` (`subir_paneles.py`), `ipceer combustibles` y `ipceer surtidor` terminan con error si falla una fuente (la corrida lo anota y avisa) y el flujo de telefonía abre un issue si la última copia tiene más de 4 días.
 
+**D-92 (23/12/2026). El método contra 23 meses del INDEC (septiembre de 2024 a noviembre de 2026).** No cambia el índice publicado. Se procesó el archivo público de SEPA (D-89) con miércoles y sábados de cada mes y se comparó alimentos GBA con el INDEC y con EcoGo, LCG y Econviews en los mismos meses. Faltan en origen abril a junio de 2026, y julio queda afuera porque se compararía contra marzo. Series, programas y resultados en `docs/diagnosticos/2026-12/`.
+
+| Alimentos GBA contra el INDEC | Error medio | Error cuadrático | Sesgo | Correlación |
+|---|---|---|---|---|
+| Mensual publicado (D-15) | 1,10 | 1,56 | −0,11 | −0,29 |
+| Semanal publicado (D-37), sobre meses | 1,02 | 1,47 | −0,37 | −0,08 |
+| Mensual, frescos solo por kilo | 0,91 | 1,25 | −0,12 | 0,37 |
+| Ídem, verduras: promedio de SEPA por especie y mayorista | 0,79 | 1,06 | −0,13 | 0,62 |
+| Mensual con verduras, frutas y carnes del INDEC (límite) | 0,23 | 0,29 | −0,04 | 0,98 |
+| EcoGo | 1,00 | 1,27 | 0,37 | 0,42 |
+| LCG | 1,00 | 1,41 | −0,04 | 0,33 |
+| Econviews (16 meses) | 0,74 | 1,00 | −0,05 | 0,76 |
+
+  - **Todo el error está en los frescos.** Los envasados se miden bien; el índice publicado casi no registra los movimientos de verduras (desvío de 0,8 puntos contra 12,4 del INDEC) y se queda corto en carnes y frutas.
+  - **Peso por sucursales: no se adopta.** No mejora el semanal (error cuadrático 1,44 contra 1,47; nacional 1,43 contra 1,42) y empeora el mensual (1,67 contra 1,56; nacional 1,56 contra 1,48).
+  - **Mayorista: sirve para verduras y no para frutas.** En los últimos 12 meses con dato, el error cuadrático en verduras fue 7,2 puntos con el método publicado, 4,8 con SEPA por especie y 3,6 con el traspaso mayorista estimado fuera de muestra. En frutas, SEPA por kilo es mejor que el mayorista.
+  - **Frescos: queda pendiente** hasta que salga el INDEC de diciembre (a pedido de Tadeo). Ese mes separa bien los métodos: con días hasta el 19/12, alimentos GBA da +1,4% con el mensual publicado y −1,1% con frescos por kilo y verduras por especie y mayorista. Si se adopta, el semanal tiene que pasar al mismo criterio: con el método de D-37 los envasados quedan 0,3 puntos por mes abajo del INDEC, y con el filtro de populares, 0,1.
+  - **Advertencia.** La combinación de frescos se eligió mirando estos mismos meses, así que en los próximos va a rendir algo menos.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).
@@ -1139,4 +1158,5 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
 - Estacionalidad dentro del mes: una semana sola mensualizada engaña; el indicador principal es el
   promedio de 4 semanas.
 - Clasificación por reglas, con errores conocidos en frescos (D-07).
-- La prueba contra el INDEC es de 2017-2018; la de 2026 empieza con noviembre.
+- El método se eligió con la prueba de 2017-2018. Contra los 23 meses de 2024 a 2026 (D-92) los envasados se
+  miden bien y los frescos no: el índice de alimentos casi no acompaña los movimientos mensuales del INDEC.

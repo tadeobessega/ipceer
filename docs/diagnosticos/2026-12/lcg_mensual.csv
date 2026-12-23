@@ -1,0 +1,28 @@
+mes,promedio_4sem,punta_a_punta,fecha_nota,lectura,url
+2024-09,2.3,1.5,2024-10-04,semana al 2 de octubre (la tercera de septiembre daba 2.6),https://www.mdzol.com/dinero/2024/10/4/la-inflacion-de-alimentos-volvio-desacelerarse-hay-expectativa-por-el-dato-de-septiembre-1156781.html
+2024-10,2.3,3.3,2024-10-26,cuarta semana de octubre,https://www.ambito.com/economia/advierten-aceleracion-los-precios-los-alimentos-el-cierre-mes-n6074947
+2024-11,2.2,2.3,2024-12-01,cuarta semana de noviembre (20 al 27),https://www.lanacion.com.ar/economia/estiman-que-la-inflacion-de-noviembre-volvera-a-ser-inferior-al-3-nid01122024
+2024-12,1.9,,2025-01,cierre de diciembre según LCG,https://noticiasdel6.com/?p=644245
+2025-01,1.7,2.6,2025-01-31,última semana de enero,https://www.cronista.com/economia-politica/inflacion-de-enero-alimentos-y-bebidas-aceleran-y-desafian-el-resultado-final-del-mes
+2025-02,3.3,4.1,2025-03-07,última semana de febrero (dato previo citado en la nota de la primera de marzo),https://www.cronista.com/economia-politica/rebota-la-inflacion-que-paso-con-los-alimentos-en-la-primera-semana-de-marzo
+2025-03,3.0,3.8,2025-03-28,última semana de marzo (en torno al 3%),https://www.cronista.com/economia-politica/acelera-la-inflacion-el-rubro-clave-para-los-precios-que-complica-a-milei
+2025-04,3.4,,2025-04-25,cuarta semana de abril,https://diariojornada.com.ar/393308/economia/la_inflacion_en_alimentos_acumula_suba_del_34_en_abril
+2025-05,0.1,0.7,2025-06-06,lectura de la primera semana de junio (se mantuvo igual),https://www.cronista.com/economia-politica/inflacion-cero-el-dato-clave-del-rubro-mas-importante-que-ya-celebra-el-gobierno
+2025-06,2.1,1.8,2025-06-27,cuarta semana de junio,https://www.cronista.com/economia-politica/inflacion-de-junio-como-avanzaron-los-precios-este-mes-vuelve-a-caer-el-ipc-o-sube
+2025-07,0.7,,2025-07-31,cierre de julio,https://www.cronista.com/economia-politica/inflacion-de-julio-que-cifra-anticipan-dos-de-las-consultoras-mas-escuchadas
+2025-08,2.4,2.9,2025-08-29,cierre de agosto,https://www.lacapital.com.ar/economia/la-inflacion-alimentos-trepo-3-agosto-n10215832.html
+2025-09,1.0,2.3,2025-09-26,cuarta semana de septiembre,https://noticiasdel6.com/desacelero-la-inflacion-de-alimentos-en-la-ultima-semana-pero-algunos-productos-aumentaron-mas-del-3-por-ciento/
+2025-10,2.9,3.0,2025-10-24,cuarta semana de octubre,https://www.mdzol.com/dinero/inflacion-alimentos-aumento-tercera-semana-consecutiva-octubre-n1369138
+2025-11,3.3,,2025-11-28,cuarta semana de noviembre,https://www.baenegocios.com/economia/Noviembre-fue-el-mes-con-mas-inflacion-de-alimentos-en-siete-meses-20251128-0027.html
+2025-12,1.7,,2026-01-02,quinta semana de diciembre,https://www.c5n.com/economia/consultora-privada-sostiene-que-la-inflacion-alimentos-diciembre-supero-el-3-n225699/amp
+2026-01,0.8,,2026-01-30,cuarta semana de enero,https://www.conclusion.com.ar/?p=1383225
+2026-02,4.2,,2026-02-27,cuarta semana de febrero,https://www.ambito.com/economia/la-inflacion-alimentos-se-acelero-fuerte-y-estiman-que-supero-el-4-febrero-n6250305
+2026-03,2.6,,2026-03-27,cuarta semana de marzo,https://www.cronista.com/economia-politica/inflacion-de-marzo-se-aleja-del-3-el-dato-clave-de-alimentos-que-puede-darle-un-alivio-al-gobierno
+2026-04,1.7,,2026-04-30,última semana de abril,https://www.diariojornada.com.ar/416028/economia/privados_confirman_desaceleracion_de_la_inflacion_en_abril
+2026-05,2.5,,2026-05-29,cuarta semana de mayo,https://www.perfil.com/noticias/economia/la-inflacion-en-alimentos-desacelero-en-la-cuarta-semana-mayo-con-una-suba-de-apenas-el-01-a40.phtml
+2026-06,1.1,,2026-07-03,cierre de junio,https://www.perfil.com/noticias/amp/economia/alimentos-desaceleraron-junio-pero-carnes-lacteos-siguieron-presionando-sobre-precios-a40.phtml
+2026-07,2.7,3.4,2026-07-31,fines de julio (3.4 es la suba del mes entre puntas y 2.7 el promedio de 4 semanas),https://www.perfil.com/noticias/amp/economia/las-verduras-aumentaron-75-en-una-semana-y-empujan-la-inflacion-en-alimentos-a40.phtml
+2026-08,1.4,1.2,2026-08-28,cuarta semana de agosto,https://www.perfil.com/noticias/economia/inflacion-alimentos-precios-acumularon-suba-12-agosto-mantuvieron-estables-ultima-semana-a40.phtml
+2026-09,4.2,,2026-10-02,semana al 30 de septiembre,https://www.cronista.com/economia-politica/septiembre-se-despidio-con-el-salto-de-un-rubro-clave-del-ipc-crecio-108/
+2026-10,2.7,1.6,2026-10-31,cuarta semana de octubre,https://www.iprofesional.com/economia/467906-precios-de-alimentos-la-suba-mensual-se-desacelero-en-octubre
+2026-11,1.0,,2026-11-28,cuarta semana de noviembre,https://www.perfil.com/economia/los-alimentos-acumulan-tres-semanas-de-subas-y-la-inflacion-de-noviembre-cerraria-por-debajo-del-2-a40-aKP7p9R9n8Lz

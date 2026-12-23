@@ -487,11 +487,19 @@ def cmd_surtidor(cfg, args):
     """Archivo diario de "Precios en surtidor" (D-60), para combustibles semanal."""
     from . import combustibles
     r = combustibles.archivar_surtidor(cfg)
-    print(r or "sin archivo")
+    print(r or "no se pudo bajar el archivo de hoy")
     for f in ("semanal", "mensual"):
         x = combustibles.surtidor_relativos(cfg, f)
         if not x.is_empty():
             print(f, x.with_columns(((pl.col("logrel").exp() - 1) * 100).round(2).alias("var")).sort("region", "periodo"))
+    if r is None:  # D-91: que se note; antes terminaba bien y nadie se enteró en un mes
+        sys.exit(1)
+
+
+def cmd_combustibles(cfg, args):
+    """Combustibles de Energía. Termina con error si falló alguna fuente, para que la corrida lo avise."""
+    if combustibles.actualizar(cfg):
+        sys.exit(1)
 
 
 def cmd_telefonia(cfg, args):
@@ -684,8 +692,7 @@ def main(argv=None):
     c = sub.add_parser("consolidar")
     c.add_argument("--todos", action="store_true", help="rehace todos los períodos (ej. tras cambiar el clasificador)")
     c.set_defaults(fn=cmd_consolidar)
-    sub.add_parser("combustibles", help="baja y procesa los precios de combustibles de Energía").set_defaults(
-        fn=lambda cfg, args: combustibles.actualizar(cfg))
+    sub.add_parser("combustibles", help="baja y procesa los precios de combustibles de Energía").set_defaults(fn=cmd_combustibles)
     sub.add_parser("cadenas", help="nombres de las cadenas desde los últimos zips").set_defaults(fn=cmd_cadenas)
     sub.add_parser("alimentos-web", help="alternativa de alimentos con los precios web (D-54)").set_defaults(fn=cmd_alimentos_web)
     sub.add_parser("surtidor", help="archivo diario de precios en surtidor (D-60)").set_defaults(fn=cmd_surtidor)

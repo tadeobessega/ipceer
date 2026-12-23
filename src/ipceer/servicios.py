@@ -13,8 +13,8 @@ es el promedio de lo observado a lo largo del mes). Igual acá:
   - Mensual: la variación del mes de cada fuente (el aumento rige desde el día 1).
   - Semanal: el precio de cada día es el vigente ese día; el de la semana, el promedio de sus 7 días.
     Un aumento del día 1 entra en la semana que contiene ese día en la proporción de días que rige
-    (si el 1 cae martes, 6/7 en esa semana y el resto en la siguiente). Las demás semanas del mes no
-    cambian: los servicios suben una vez por mes, y el índice semanal lo muestra así.
+    (si el 1 cae martes, 6/7 en esa semana y el resto en la siguiente). Las demás semanas del mes la
+    variación es cero (D-90): los servicios suben una vez por mes, y el índice semanal lo muestra así.
 """
 from __future__ import annotations
 
@@ -185,7 +185,12 @@ def restaurantes(bienes: pl.DataFrame) -> pl.DataFrame:
 
 def _a_semanas(m: pl.DataFrame) -> pl.DataFrame:
     """Saltos mensuales (vigentes desde el día 1) a semanas, por devengado: nivel diario escalonado,
-    promedio de los 7 días de cada semana y variación contra la semana anterior."""
+    promedio de los 7 días de cada semana y variación contra la semana anterior.
+
+    Las semanas sin aumento van con variación cero (D-90): se sabe que el precio no cambió. Sin esa fila
+    la clase quedaba como faltante y el agregado le ponía el promedio de las demás, así que un servicio que
+    sube una vez por mes subía también las otras tres semanas. Solo se escribe el cero si el dato del mes
+    está: un mes sin dato publicado sigue faltando."""
     if m.is_empty():
         return m
     filas = []
@@ -197,18 +202,25 @@ def _a_semanas(m: pl.DataFrame) -> pl.DataFrame:
         ua, um = map(int, meses[-1].split("-"))
         fin = date(ua + (um == 12), 1 if um == 12 else um + 1, 1) + timedelta(days=40)
         ini = ini - timedelta(days=ini.weekday())  # desde el lunes de la semana del primer día
-        nivel, acum, d, sem = {}, 0.0, ini, {}
+        acum, d, sem = 0.0, ini, {}
         while d < fin:
             if d.day == 1:
                 acum += rel.get(d.strftime("%Y-%m"), 0.0)
             y, w, _ = d.isocalendar()
-            sem.setdefault(f"{y}-W{w:02d}", []).append(math.exp(acum))
+            sem.setdefault(f"{y}-W{w:02d}", []).append((d, math.exp(acum)))
             d += timedelta(days=1)
         ks = [k for k in sorted(sem) if len(sem[k]) == 7]
         for k0, k1 in zip(ks, ks[1:]):
-            lr = math.log((sum(sem[k1]) / 7) / (sum(sem[k0]) / 7))
+            lr = math.log(sum(v for _, v in sem[k1]) / sum(v for _, v in sem[k0]))
             if abs(lr) > 1e-12:
                 filas.append({"periodo": k1, "codigo": cod, "region": reg, "logrel": lr, "fuente": fu})
+                continue
+            # meses que definen esta variación: el vigente al final de la semana y los que empezaron después
+            # del lunes de la semana anterior
+            dias = [d for d, _ in sem[k0] + sem[k1]]
+            meses_k = {dias[-1].strftime("%Y-%m")} | {d.strftime("%Y-%m") for d in dias[1:] if d.day == 1}
+            if meses_k <= rel.keys():
+                filas.append({"periodo": k1, "codigo": cod, "region": reg, "logrel": 0.0, "fuente": fu})
     return pl.DataFrame(filas, schema=ESQUEMA) if filas else pl.DataFrame(schema=ESQUEMA)
 
 

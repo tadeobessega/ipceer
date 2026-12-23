@@ -58,6 +58,19 @@ jobs:
               print("datos de la PC del release:", b.get("generado"))
           PY
           fi
+          # combustibles sale de la PC que tenga el último mes de Energía (D-91): datos_pc.json es el de la
+          # HP15, y la ThinkPad puede estar más al día
+          if gh release download "$TAG" -p datos_thinkpad.json -O datos_tp.json 2>/dev/null; then
+            python - <<'PY'
+          import json
+          a, b = (json.load(open(f, encoding="utf-8")) for f in ("datos_base.json", "datos_tp.json"))
+          ua, ub = (max((x["mes"] for x in (d.get("combustibles") or {}).get("indice") or []), default="") for d in (a, b))
+          print("combustibles: HP15 hasta", ua or "-", "; ThinkPad hasta", ub or "-")
+          if ub > ua:
+              a["combustibles"] = b["combustibles"]
+              json.dump(a, open("datos_base.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+          fi
           # lo que está en el release se baja sí o sí (con reintentos por el límite de la API): sin otras
           # fuentes el índice saldría sin prepagas, y sin vintages.csv se perdería el registro de originales
           activos=""

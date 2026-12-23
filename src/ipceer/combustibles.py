@@ -1,8 +1,7 @@
 """Combustibles: precios en surtidor de la Secretaría de Energía.
 
-Fuente principal: dataset "Precios y volúmenes a partir de 2018" (Resolución SE 1104/2004),
-con precio y volumen vendido por estación de servicio, producto y mes, y las coordenadas de
-cada estación. Se usa para:
+Fuente principal: dataset "Precios y volúmenes EESS" (Resolución SE 1104/2004), con precio y
+volumen vendido por estación de servicio, producto y mes. Se usa para:
 
   1. un índice mensual de combustibles (clase 07.2.2 del IPC, "Combustibles y lubricantes
      para vehículos de uso del hogar") por región del IPC y nacional, que se suma al IPCEER
@@ -11,8 +10,8 @@ cada estación. Se usa para:
 
 La geometría de provincias y departamentos es la de Georef (IGN, datos.gob.ar).
 
-También se archiva todos los días el dataset "Precios en surtidor" (precios vigentes por
-estación), para poder armar más adelante un índice semanal de combustibles.
+También se archiva todos los días el dataset "Precios en surtidor" (precios vigentes por estación).
+De ahí sale el semanal mientras las estaciones informen (D-60 y D-91).
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ import math
 import re
 import time
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import polars as pl
@@ -37,12 +36,14 @@ from .indice import NACIONAL
 log = logging.getLogger(__name__)
 
 CODIGO = "07.2.2"
-CKAN = "http://datos.energia.gob.ar/api/3/action/"
+CKAN = "https://datos.energia.gob.ar/api/3/action/"
 # cambia cuando cambia cómo se arma el panel, para que se rehaga solo (v2: solo venta al público)
 VERSION_PANEL = "v2-al-publico"
-DATASET_VOLUMENES = "708f9ab4-829b-4f02-b507-f303c5bc4800"
-URL_VOLUMENES = ("http://datos.energia.gob.ar/dataset/708f9ab4-829b-4f02-b507-f303c5bc4800/resource/"
-                 "d6ecf302-049b-459d-bca2-b638ea70518b/download/precios-y-volumenes-a-partir-de-2018.csv")
+# En noviembre de 2026 Energía rearmó el portal: el dataset cambió de id y de nombre y el viejo
+# (708f9ab4-829b-4f02-b507-f303c5bc4800) da 404 (D-91). Si vuelve a pasar, se busca por el título.
+DATASET_VOLUMENES = "precios-eess---resolucion-1104-04"
+# recursos que traen una fila por estación, producto y mes (hay otros con resúmenes o padrones)
+RECURSOS_VOLUMENES = re.compile(r"^precios eess \d{4}|^precios y volumenes a partir")
 GEOREF = "https://apis.datos.gob.ar/georef/api/"
 UA = {"User-Agent": "Mozilla/5.0 (IPCEER)"}
 
@@ -146,56 +147,85 @@ def _recurso_ckan(dataset: str, patron: str) -> str | None:
 
 def _recursos_volumenes() -> list[dict]:
     """Recursos CSV del dataset de precios y volúmenes (Energía publica un archivo por período)."""
+    d = None
     try:
         d = _get(CKAN + "package_show", params={"id": DATASET_VOLUMENES}, timeout=60).json()["result"]
     except Exception as e:
         log.warning("Combustibles: no se pudo consultar el catálogo: %s", e)
-        return []
+        try:  # si el dataset cambió de nombre, el que hable de estaciones de servicio y la Res. 1104
+            hay = _get(CKAN + "package_search", params={"q": "precios volúmenes 1104", "rows": 20}, timeout=60).json()["result"]["results"]
+            d = next((x for x in hay if re.search(r"\beess\b|estaciones de servicio", _texto(x.get("title")))), None)
+        except Exception as e2:
+            log.warning("Combustibles: tampoco se pudo buscar en el catálogo: %s", e2)
     out = []
-    for r in d.get("resources", []):
+    for r in (d or {}).get("resources", []):
         url, nombre = r.get("url") or "", r.get("name") or ""
-        if url.lower().endswith(".csv") or (r.get("format") or "").lower() == "csv":
-            out.append({"id": r.get("id"), "nombre": nombre, "url": url,
+        if (url.lower().endswith(".csv") or (r.get("format") or "").lower() == "csv") and RECURSOS_VOLUMENES.search(_texto(nombre)):
+            out.append({"id": r.get("id"), "nombre": nombre.strip(), "url": url,
                         "modificado": r.get("last_modified") or r.get("metadata_modified") or r.get("created") or ""})
     return out
 
 
-def descargar(cfg: Config, max_dias: float = 6) -> Path | None:
-    """Baja todos los CSV de precios y volúmenes por estación y mes (uno por recurso del catálogo).
-    Un archivo se vuelve a bajar si el catálogo dice que cambió o si tiene más de `max_dias`."""
+def _bajar_grande(url: str, destino: Path, intentos: int = 8) -> None:
+    """Baja un archivo grande y, si el portal corta la conexión, sigue desde donde quedó."""
+    tmp = destino.with_suffix(".part")
+    tmp.unlink(missing_ok=True)
+    for i in range(1, intentos + 1):
+        ya = tmp.stat().st_size if tmp.exists() else 0
+        try:
+            with requests.get(url, stream=True, timeout=120, headers={**UA, **({"Range": f"bytes={ya}-"} if ya else {})}) as r:
+                r.raise_for_status()
+                sigue = ya and r.status_code == 206
+                falta = int(r.headers.get("Content-Length") or 0)
+                with open(tmp, "ab" if sigue else "wb") as f:
+                    for parte in r.iter_content(1 << 20):
+                        f.write(parte)
+            total = (ya if sigue else 0) + falta
+            if falta and tmp.stat().st_size != total:
+                raise OSError(f"llegó incompleto ({tmp.stat().st_size} de {total} bytes)")
+            tmp.replace(destino)
+            return
+        except (requests.RequestException, OSError) as e:
+            log.warning("Combustibles: %s, intento %d de %d: %s", destino.name, i, intentos, e)
+            if i == intentos:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(min(60, 5 * i))
+
+
+def descargar(cfg: Config) -> list[str]:
+    """Baja los CSV de precios y volúmenes por estación y mes que falten o que el catálogo diga que
+    cambiaron. Devuelve las fallas (vacío si salió todo bien).
+
+    Los archivos bajados con los ids viejos se conservan y se siguen leyendo: los años cerrados que ya
+    están ahí no se vuelven a bajar (son más de 1 GB y no cambian)."""
     d = directorio(cfg)
     dv = d / "volumenes"
     dv.mkdir(exist_ok=True)
-    recursos = _recursos_volumenes() or [{"id": "a-partir-de-2018", "nombre": "precios-y-volumenes-a-partir-de-2018",
-                                          "url": URL_VOLUMENES, "modificado": ""}]
+    recursos = _recursos_volumenes()
+    if not recursos:
+        return ["no se encontró el dataset de precios y volúmenes de Energía"]
     (d / "recursos.json").write_text(json.dumps(recursos, ensure_ascii=False, indent=1), encoding="utf-8")
-    previo = {}
     reg = dv / "registro.json"
-    if reg.exists():
-        previo = json.loads(reg.read_text(encoding="utf-8"))
+    previo = json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else {}
+    ids = {r["id"] for r in recursos}
+    anteriores = [a.stat().st_mtime for a in dv.glob("*.csv") if a.stem not in ids]
+    corte = date.fromtimestamp(max(anteriores)).isoformat() if anteriores else ""
+    fallas = []
     for r in recursos:
         destino = dv / f"{r['id']}.csv"
-        viejo = destino.exists() and time.time() - destino.stat().st_mtime > max_dias * 86400
-        if destino.exists() and previo.get(r["id"]) == r["modificado"] and not (viejo and not r["modificado"]):
+        if destino.exists() and previo.get(r["id"]) == r["modificado"]:
             continue
-        url = r["url"].replace("https://datos.energia.gob.ar", "http://datos.energia.gob.ar")
-        tmp = destino.with_suffix(".part")
+        if not destino.exists() and r["modificado"][:10] <= corte:
+            continue  # ya está, bajado con el id viejo después de su última modificación
         try:
-            with requests.get(url, stream=True, timeout=600, headers=UA) as resp:
-                resp.raise_for_status()
-                with open(tmp, "wb") as f:
-                    for parte in resp.iter_content(1 << 20):
-                        f.write(parte)
-            tmp.replace(destino)
+            _bajar_grande(r["url"], destino)
             previo[r["id"]] = r["modificado"]
             log.info("Combustibles: %s (%.0f MB)", r["nombre"] or destino.name, destino.stat().st_size / 1e6)
         except Exception as e:
-            log.warning("Combustibles: no se pudo bajar %s: %s", url, e)
-            if tmp.exists():
-                tmp.unlink()
+            fallas.append(f"no se pudo bajar {r['nombre']}: {e}")
     reg.write_text(json.dumps(previo, indent=1), encoding="utf-8")
-    archivos = sorted(dv.glob("*.csv"))
-    return dv if archivos else None
+    return fallas
 
 
 def _coordenadas_surtidor(cfg: Config) -> pl.DataFrame:
@@ -235,7 +265,7 @@ def archivar_surtidor(cfg: Config) -> Path | None:
             for r in p.get("resources", []):
                 nombre = f"{r.get('name', '')} {r.get('url', '')}".lower()
                 if "surtidor" in nombre and (r.get("format", "").lower() == "csv" or nombre.endswith(".csv")):
-                    url = r["url"].replace("https://", "http://")
+                    url = r["url"]
                     break
             if url:
                 break
@@ -436,8 +466,10 @@ def leer(ruta: Path) -> pl.DataFrame:
 def procesar(cfg: Config) -> Path | None:
     """CSV -> panel mensual por estación con departamento, provincia y región del IPC."""
     d = directorio(cfg)
-    preferidos = ("d6ecf302", "3cbdd364")  # "a partir de 2018" y "desde diciembre 2024"
-    archivos = sorted((d / "volumenes").glob("*.csv"), key=lambda a: (a.stem.startswith(preferidos), a.stem)) or ([d / "precios-y-volumenes.csv"] if (d / "precios-y-volumenes.csv").exists() else [])
+    # si un mes está en dos archivos vale el último de la lista: "a partir de 2018" (id viejo y nuevo),
+    # "desde diciembre 2024" (viejo) y "Precios EESS 2025" (nuevo, trae hasta el último mes)
+    orden = {"d6ecf302": 1, "e3ac6626": 2, "3cbdd364": 3, "8bce8a6b": 4}
+    archivos = sorted((d / "volumenes").glob("*.csv"), key=lambda a: (orden.get(a.stem[:8], 0), a.stem)) or ([d / "precios-y-volumenes.csv"] if (d / "precios-y-volumenes.csv").exists() else [])
     if not archivos:
         return None
     destino = d / "panel.parquet"
@@ -670,15 +702,22 @@ def construir(cfg: Config) -> tuple[dict, pl.DataFrame | None]:
     return datos, comb
 
 
-def actualizar(cfg: Config) -> None:
-    """Descarga y procesa (lo llama `ipceer diario`)."""
+def actualizar(cfg: Config) -> list[str]:
+    """Descarga y procesa. Devuelve las fallas: `ipceer combustibles` termina con error si hay alguna, así
+    la corrida diaria la anota y avisa (antes quedaban solo en el log, D-91)."""
     descargar_geometria(cfg)
-    archivar_surtidor(cfg)
-    if descargar(cfg):
+    fallas = []
+    if archivar_surtidor(cfg) is None:
+        fallas.append("no se pudo archivar Precios en surtidor de hoy")
+    fallas += descargar(cfg)
+    if list((directorio(cfg) / "volumenes").glob("*.csv")):
         try:
             procesar(cfg)
         except Exception as e:
-            log.warning("Combustibles: no se pudo procesar el CSV: %s", e)
+            fallas.append(f"no se pudo procesar el CSV: {e}")
+    for f in fallas:
+        log.error("Combustibles: %s", f)
+    return fallas
 
 
 # ---------------------------------------------------------------- semanal con "Precios en surtidor" (D-60)
@@ -728,27 +767,52 @@ def surtidor_diario(cfg: Config) -> pl.DataFrame:
     return df.join(est.select("est", "region"), on="est").filter(pl.col("region").is_not_null())
 
 
+def _actualizados(d: pl.DataFrame, semanal: bool) -> dict[str, float]:
+    """Parte de los precios vigentes (estación y producto) que se actualizó dentro de cada período."""
+    x = d.with_columns(pl.col("dia").dt.truncate("1w" if semanal else "1mo").alias("ini")).group_by("p", "est", "prod").agg(
+        (pl.col("fv") >= pl.col("ini")).any().alias("act"))
+    return dict(x.group_by("p").agg(pl.col("act").mean()).iter_rows())
+
+
 def surtidor_relativos(cfg: Config, frecuencia: str) -> pl.DataFrame:
     """D-60. 07.2.2 por región con los precios vigentes por estación de los archivos diarios: precio
     medio del período por estación y producto, variación contra el período anterior (mismas
     estaciones), media por producto y región, y productos ponderados por gasto
-    (config/combustibles_pesos.csv). Solo períodos con al menos 5 días archivados."""
+    (config/combustibles_pesos.csv). Solo períodos con al menos 5 días archivados.
+
+    D-91: solo períodos en los que las estaciones siguieron informando. A fines de octubre de 2026 se
+    actualizaba el 17% de los precios por semana y el 58% por mes; desde mediados de noviembre, menos del 1%. Un
+    precio que nadie actualiza no es un precio que no cambió: contra las declaraciones de noviembre de la
+    Res. 1104, más de la mitad de los que figuraban vigentes desde octubre ya eran otros. Debajo del mínimo
+    (indice.servicios.surtidor) el período queda sin dato."""
     esquema = {"periodo": pl.Utf8, "codigo": pl.Utf8, "region": pl.Utf8, "logrel": pl.Float64, "fuente": pl.Utf8}
     d = surtidor_diario(cfg)
     if d.is_empty():
         return pl.DataFrame(schema=esquema)
-    if frecuencia == "semanal":
+    semanal = frecuencia == "semanal"
+    if semanal:
         d = d.with_columns(pl.col("dia").map_elements(lambda f: "%d-W%02d" % f.isocalendar()[:2], return_dtype=pl.Utf8).alias("p"))
     else:
         d = d.with_columns(pl.col("dia").dt.strftime("%Y-%m").alias("p"))
     dias = d.group_by("p").agg(pl.col("dia").n_unique().alias("n"))
     d = d.join(dias.filter(pl.col("n") >= 5), on="p")
+    conf = ((cfg["indice"] or {}).get("servicios") or {}).get("surtidor") or {}
+    minimo = float(conf.get("min_actualizados_semana", 0.05) if semanal else conf.get("min_actualizados_mes", 0.30))
+    act = _actualizados(d, semanal)
+    quietos = {p: round(100 * a, 1) for p, a in sorted(act.items()) if a < minimo}
+    if quietos:
+        log.warning("Surtidor (%s): sin dato en los períodos con menos de %.0f%% de precios actualizados: %s", frecuencia, 100 * minimo, quietos)
+    d = d.filter(~pl.col("p").is_in(list(quietos)))
     m = d.group_by("p", "est", "prod", "region").agg(pl.col("precio").log().mean().alias("lp"))
     ps = sorted(m["p"].unique().to_list())
+    seguidos = (lambda a, b: date.fromisocalendar(int(b[:4]), int(b[6:]), 1) - date.fromisocalendar(int(a[:4]), int(a[6:]), 1)
+                == timedelta(days=7)) if semanal else (lambda a, b: _meses(a, b) == 1)
     ruta_w = cfg.raiz / "config" / "combustibles_pesos.csv"
     w = pl.read_csv(ruta_w) if ruta_w.exists() else None
     filas = []
     for a, b in zip(ps, ps[1:]):
+        if not seguidos(a, b):  # con períodos sin dato en el medio, el cambio no es de una sola semana
+            continue
         x = m.filter(pl.col("p") == a).join(m.filter(pl.col("p") == b), on=["est", "prod", "region"], suffix="_b")
         x = x.with_columns((pl.col("lp_b") - pl.col("lp")).alias("lr")).filter(pl.col("lr").abs() < 0.3)
         g = x.group_by("region", "prod").agg(pl.col("lr").mean(), pl.len().alias("n")).filter(pl.col("n") >= 5)

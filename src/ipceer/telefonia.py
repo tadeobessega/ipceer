@@ -300,14 +300,34 @@ def _vigentes(cfg: Config) -> pl.DataFrame:
         return pl.DataFrame()
     df = pl.concat([pl.read_parquet(a) for a in ar], how="diagonal_relaxed").filter(~pl.col("sin_impuestos"))
     g = df.group_by("fecha", "empresa", "clase", "clave").agg(
-        pl.col("precio").filter(pl.col("antes")).max().alias("lista"),
+        pl.col("precio").filter(pl.col("antes")).max().alias("tachado"),
         pl.col("precio").filter(~pl.col("antes")).alias("otros"))
-    g = g.with_columns(pl.when(pl.col("lista").is_not_null()).then(pl.col("lista"))
-                       .when(pl.col("otros").list.len() == 1).then(pl.col("otros").list.first())
-                       # dos precios sin tachado: lista y promoción ("72% OFF por 6 meses"); el de lista es el mayor
-                       .when(pl.col("otros").list.len() == 2).then(pl.col("otros").list.max())
-                       .otherwise(None).alias("precio")).drop_nulls("precio")
-    return g.select("fecha", "empresa", "clase", "clave", "precio").with_columns(pl.col("fecha").str.to_date())
+    n = pl.col("otros").list.len()
+    dos = pl.col("tachado").is_null() & (n == 2)
+    g = g.select(
+        pl.col("fecha").str.to_date(), "empresa", "clase", "clave",
+        # dos precios sin tachado: lista y promoción ("72% OFF por 6 meses"); el de lista es el mayor
+        pl.when(dos).then(pl.col("otros").list.max()).otherwise(pl.col("tachado")).alias("lista"),
+        pl.when(n == 1).then(pl.col("otros").list.first()).when(dos).then(pl.col("otros").list.min()).otherwise(None).alias("visible"))
+    g = g.filter(pl.col("lista").is_not_null() | pl.col("visible").is_not_null())
+    return precio_comparable(g).select("fecha", "empresa", "clase", "clave", "precio")
+
+
+def precio_comparable(g: pl.DataFrame) -> pl.DataFrame:
+    """Precio de cada plan encadenado de un día a otro, comparando siempre el mismo tipo de precio (D-90).
+
+    El precio es el de lista si la tarjeta lo muestra; si no, el visible. Cuando el de lista aparece o
+    desaparece (la página saca el "Antes $31.530" y deja los mismos $15.765), pasar de uno al otro inventa
+    una suba o una baja que no hubo: ahí se compara también el visible contra el visible y vale el cambio
+    más chico de los dos."""
+    ant = lambda c: pl.col(c).shift(1).over("clave")  # noqa: E731
+    g = g.sort("clave", "fecha").with_columns(pl.coalesce("lista", "visible").alias("_p"))
+    directo = (pl.col("_p") / ant("_p")).log()
+    visible = (pl.col("visible") / ant("visible")).log()
+    cambia = pl.col("lista").is_null() != ant("lista").is_null()
+    lr = pl.when(cambia & (visible.abs() < directo.abs())).then(visible).otherwise(directo).fill_null(0.0)
+    return g.with_columns(lr.alias("_lr")).with_columns(
+        (pl.col("_p").first().over("clave") * pl.col("_lr").cum_sum().over("clave").exp()).alias("precio"))
 
 
 def relativos(cfg: Config, frecuencia: str) -> pl.DataFrame:

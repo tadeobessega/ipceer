@@ -458,7 +458,9 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
         w = pl.col("ponderacion") * pl.col("_nivel_prev")
         con = pl.col("logrel").is_not_null()
         eslabon = df.group_by(*por, "tramo").agg(
-            ((w * pl.col("logrel").exp()).filter(con).sum() / w.filter(con).sum()).alias("_rel"),
+            # sin ninguna clase con datos la cuenta es 0/0: es un faltante, no un NaN, que se arrastraría a
+            # todos los períodos siguientes (D-90)
+            ((w * pl.col("logrel").exp()).filter(con).sum() / w.filter(con).sum()).fill_nan(None).alias("_rel"),
             w.filter(con).sum().alias("_w"),
             pl.col("ponderacion").sum().alias("ponderacion"),
             pl.col("n_reg").sum().alias("n_productos"),

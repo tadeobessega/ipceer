@@ -63,9 +63,15 @@ jobs:
             tar -xzf surtidor.tar.gz -C data/combustibles
           fi
           if [ -d base/combustibles/surtidor ]; then cp -n base/combustibles/surtidor/* data/combustibles/surtidor/; fi
-          timeout 900 ipceer surtidor
+          # el portal de Energía casi nunca le responde a GitHub: las copias las suben las PC a datos-base
+          # (subir_paneles.py, D-91). Si igual responde, se guarda la de hoy
+          timeout 300 ipceer surtidor || echo "::warning::Energía no respondió desde GitHub; quedan las copias de las PC"
           tar -czf surtidor.tar.gz -C data/combustibles surtidor
           gh release upload "$TAG" surtidor.tar.gz --clobber
+          ult=$(ls data/combustibles/surtidor | sort | tail -1 | cut -c1-10)
+          dias=$(( ($(date -u +%s) - $(date -u -d "$ult" +%s)) / 86400 ))
+          echo "última copia: $ult ($dias días)"
+          if [ "$dias" -gt 4 ]; then echo "::error::la última copia de Precios en surtidor es del $ult: ninguna PC la está subiendo"; exit 1; fi
       - name: Avisar si falló
         if: failure() || cancelled()
         run: |

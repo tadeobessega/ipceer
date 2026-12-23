@@ -71,6 +71,9 @@ indice:
     # D-64: alquiler con el promedio de las variaciones del ICL de los últimos 6 meses, rezago 1
     # (con meses: 1 y rezago: 0 vuelve a D-56). Jul-24 a oct-26, GBA: RMSE 1,54 contra 3,15.
     alquiler_icl: {meses: 6, rezago: 1, desde_mes: "2026-11"}
+    # D-91: "Precios en surtidor" vale solo si las estaciones siguen informando: parte de los precios
+    # vigentes que tiene que haberse actualizado en el período (a fines de octubre: 17% por semana y 58% por mes)
+    surtidor: {min_actualizados_semana: 0.05, min_actualizados_mes: 0.30}
   # D-62 (reemplaza a D-55): restaurantes y educación con modelos, desde noviembre de 2026.
   # Coeficientes congelados (IPC del INDEC de GBA, 2017-02 a 2026-08; se revisan solo con meses
   # nuevos del INDEC, ver METODOLOGIA.md). Salarios: github.com/marcos-sacca/salarios.

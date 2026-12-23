@@ -1010,8 +1010,9 @@ región), según `config/cobertura.yaml`, que es la misma clasificación del gr�
 - Tarifas por norma (D-53): electricidad y gas, agua, servicio doméstico, colectivos y subte.
 - Prepagas (D-53): cuotas de la Superintendencia de Servicios de Salud.
 
-- Alquiler con el ICL (D-56) y combustibles: dataset de Energía (Res. 1104) ponderado por gasto y, para
-  las semanas y los meses que Energía todavía no publicó, precios vigentes del surtidor (D-61).
+- Alquiler con el ICL (D-56) y combustibles: dataset de Energía (Res. 1104) ponderado por gasto. Los
+  precios vigentes del surtidor cubren lo que Energía todavía no publicó solo si las estaciones siguen
+  informando; desde la semana 46 de 2026 no pasa (D-91).
 
 - Desde D-60, también autos (guía de la CCA), telefonía móvil, internet, TV paga, streaming (Max y
   Netflix), cine (Cinemark Hoyts), teatro (Complejo Teatral de Buenos Aires) y diarios (Clarín, El
@@ -1045,8 +1046,8 @@ imputa nada propio).
   trenes nacionales.
 - Prepagas: las 13 entidades más grandes; varias declaran tarde o saltean meses (Medicus, Galeno,
   Avalian): el mes se calcula con las que declararon y se revisa cuando declaran (D-63).
-- Combustibles semanal: YPF casi no informa precios al surtidor, así que las semanas sin dato de
-  Energía salen de Shell, Axion, Puma y blancas.
+- Combustibles semanal: sin fuente desde la semana 46 de 2026; las estaciones dejaron de informar al
+  surtidor (D-91). El mensual entra con el dato de Energía, unos 20 días después de cerrado el mes.
 - Telefonía, internet, TV y streaming: planes publicados de las principales empresas (Claro, Movistar,
   Personal, Telecentro; Max y Netflix); Disney+ no se puede leer (robots.txt).
 - Cine y teatro: Cinemark Hoyts y el Complejo Teatral de Buenos Aires (público); falta el teatro
@@ -1118,6 +1119,17 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
 **D-88. Paneles de tiendas en línea día por día (operación, sin cambio de método).** Desde el 15/12/2026 el tablero de GitHub no terminaba: armar los paneles web juntaba todos los días relevados en una sola tabla, la clasificaba fila por fila en Python y la abría en las seis regiones antes de agregar; con 34 días superaba los 16 GB del runner y GitHub lo daba de baja sin log. Ahora cada día se clasifica por separado (las clases ya resueltas se reutilizan), se guarda reducido en una carpeta temporal y cada período agrega por artículo antes de abrirse en regiones. Con cuatro días reales el pico bajó de 5,5 GB a 1 GB y los paneles mensual y semanal salen idénticos fila por fila. El índice no cambia.
 
 **D-89 (23/12/2026). Archivo público de SEPA desde agosto de 2024 (dato para probar, no entra al índice).** El portal guarda solo siete días y el archivo propio empieza el 12/11/2026, así que el método se había elegido con 2017-2018. El proyecto Preciazo (`github.com/catdevnull`) archiva desde el 19/8/2024 el zip que publica el portal cada día, reempaquetado en `.tar.zst` con los mismos csv, y mantiene un índice público (`sepa-precios-metadata/index.json`). Al 23/12/2026 tiene 727 de los 857 días: faltan abril, mayo y junio de 2026 enteros, 14 días de marzo, 8 de septiembre y 17 sueltos. `lectura.procesar_zip_diario` lee ese formato con el mismo código que los zips (test: el mismo panel, fila por fila). La ThinkPad lo baja sola a `Documents\SEPA\historico` (`ipceer archivo-publico`, `scripts/sepa_historico.ps1`). De enero de 2022 a agosto de 2024 no hay copia pública: el proyecto de santiagoriverti cita archivos semestrales que tiene en un Drive propio.
+
+**D-90 (23/12/2026). Tres errores del cálculo semanal: semanas sin aumento, promociones y clases sin datos.** Alimentos no cambia y el mensual tampoco.
+  - **Semanas sin aumento.** Lo que entra por devengado (tarifas, alquiler, prepagas y autos, D-53) solo tenía dato en la semana del aumento. En las otras tres la clase quedaba como faltante y el agregado le ponía el promedio de las demás, así que un servicio que sube una vez por mes subía también el resto del mes. Ahora esas semanas van en cero, y solo si está el dato del mes: una semana que ya toca un mes sin dato publicado sigue faltando (`servicios._a_semanas`).
+  - **Promociones de telefonía y TV.** El precio de un plan es el de lista (tachado) si la página lo muestra. El 18/12 Movistar sacó el "Antes $31.530" de Movistar TV Max y dejó los mismos $15.765: el cálculo lo leyó como una baja del 50% y restaba 0,20 puntos al nivel general de GBA de la semana 51 y 0,13 al de la 52. Ahora, cuando el precio de lista aparece o desaparece, también se compara el visible contra el visible y vale el cambio más chico (`telefonia.precio_comparable`).
+  - **Clases sin datos (0/0).** Una clase sin precios en su primera semana daba 0/0 y ese resultado se arrastraba a todas las siguientes: en GBA, 34 de 68 clases tenían variación semanal; ahora 66. No movía el nivel general, pero las dejaba afuera de los factores explicativos, la difusión y las clases que más suben y bajan.
+  - **Efecto en el nivel general de GBA:** semana 47, de 0,40% a 0,31%; 48, de 0,19% a 0,15%; 49 y 50, igual; 51, de 0,06% a 0,20%; 52 (parcial, al 22/12), de −0,05% a 0,06%. Las cuatro semanas de noviembre pasan de 1,88% a 1,71% (INDEC: 1,8%) y las cuatro de diciembre, de 1,57% a 1,82%.
+
+**D-91 (23/12/2026). Combustibles: Energía mudó el dataset y el surtidor casi no se actualiza.**
+  - **Mensual.** En noviembre Energía rearmó el portal y el dataset de precios y volúmenes (Res. 1104/2004) cambió de id: el viejo da 404 y la serie había quedado en octubre. Se usa el nuevo (`precios-eess---resolucion-1104-04`), que ya trae noviembre: entre 3.560 y 3.700 estaciones por producto líquido, +0,5% contra octubre en el país y +0,6% en CABA y Buenos Aires. Los años cerrados ya bajados con los ids viejos no se vuelven a bajar.
+  - **Semanal.** Las estaciones dejaron de informar en "Precios en surtidor": al 2/11, el 17% de los precios vigentes se había actualizado en la última semana y el 58% en los últimos 30 días; en la semana 46, el 0,8%, y desde la 47, menos del 0,5%. Esos precios quietos entraban como variación cero. No lo son: de los que figuran vigentes con fecha de septiembre u octubre, el 57% ya tenía otro precio en las declaraciones de noviembre de la Res. 1104. Desde ahora un período vale solo si se actualizó al menos el 5% de los precios en la semana o el 30% en el mes (`indice.servicios.surtidor`); si no, queda sin dato. Hoy no pasa ninguna semana desde la 46: combustibles vuelve a no tener fuente semanal y entra al mensual cuando Energía publica (noviembre salió el 21/12).
+  - **Avisos.** GitHub no llega al portal de Energía y el paso terminaba bien igual, así que nadie se enteró de que la última copia era del 18/11. Ahora la PC sube sus copias a `datos-base` (`subir_paneles.py`), `ipceer combustibles` y `ipceer surtidor` terminan con error si falla una fuente (la corrida lo anota y avisa) y el flujo de telefonía abre un issue si la última copia tiene más de 4 días.
 
 ## 9. Limitaciones
 

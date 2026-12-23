@@ -1,3 +1,4 @@
+import math
 import shutil
 import sys
 from datetime import date
@@ -301,9 +302,14 @@ def test_servicios_devengado_semanal():
     m = pl.DataFrame({"periodo": ["2026-11", "2026-12"], "codigo": ["04.5.1"] * 2, "region": ["GBA"] * 2,
                       "logrel": [0.0, math.log(1.1)], "fuente": ["tarifas"] * 2})
     w = {p: lr for p, lr in servicios._a_semanas(m).select("periodo", "logrel").iter_rows()}
-    assert set(w) == {"2026-W49", "2026-W50"}
+    # D-90: las semanas sin aumento van en cero, no faltan; la 53 termina en enero, que todavía no tiene dato
+    assert set(w) == {f"2026-W{k}" for k in range(45, 53)}
+    assert {k for k, v in w.items() if v} == {"2026-W49", "2026-W50"}
     assert abs(math.exp(w["2026-W49"]) - (1 + 0.1 * 6 / 7)) < 1e-9
     assert abs(math.exp(sum(w.values())) - 1.1) < 1e-9
+    # sin el dato de noviembre no se inventa un cero en sus semanas
+    solo_dic = servicios._a_semanas(m.filter(pl.col("periodo") == "2026-12"))
+    assert solo_dic["periodo"].sort().to_list() == ["2026-W50", "2026-W51", "2026-W52"]
 
 
 def test_restaurantes_con_bienes():
@@ -326,6 +332,40 @@ def test_telefonia_parser():
     assert [(x["precio"], x["antes"], x["sin_impuestos"]) for x in p] == [
         (46590, True, False), (32613, False, False), (26952, False, True), (83898, True, False), (22000, False, False)]
     assert p[3]["contexto"] == "Fibra 600 megas" and t._clase("hogar", p[3]["contexto"]) == "08.3.3"
+
+
+def test_telefonia_promo_que_pierde_el_tachado():
+    """D-90: si la página saca el precio de lista y deja el mismo precio promocional, no hay baja."""
+    from ipceer.telefonia import precio_comparable
+    def serie(*pares):
+        g = pl.DataFrame({"clave": ["a"] * len(pares), "fecha": [date(2026, 12, 1 + i) for i in range(len(pares))],
+                          "lista": [x[0] for x in pares], "visible": [x[1] for x in pares]},
+                         schema={"clave": pl.Utf8, "fecha": pl.Date, "lista": pl.Float64, "visible": pl.Float64})
+        return [round(x) for x in precio_comparable(g)["precio"]]
+    assert serie((31530, 15765), (None, 15765), (None, 15765)) == [31530] * 3  # sacan el "Antes $31.530"
+    assert serie((None, 31530), (31530, 15765), (None, 31530)) == [31530] * 3  # empieza y termina la promo
+    assert serie((31530, 15765), (34000, 17000)) == [31530, 34000]             # sube el de lista
+    assert serie((31530, 15765), (None, 17342)) == [31530, 34684]              # sin lista, sube 10% el visible
+
+
+def test_clase_sin_datos_no_contagia(cfg):
+    """D-90: un período sin ninguna clase con datos (0/0) es un faltante de ese período, no un NaN que
+    vacía todos los siguientes."""
+    x = indice.calcular(cfg, "semanal", estratificar=False, populares=None, directo=False)["indices"]
+    ps = sorted(x["periodo"].unique().to_list())
+    lr = pl.DataFrame({"periodo": ps[2:], "codigo": ["04.5.1"] * len(ps[2:]), "region": ["GBA"] * len(ps[2:]),
+                       "logrel": [0.01] * len(ps[2:]), "fuente": ["prueba"] * len(ps[2:])})
+    pond = pl.read_csv(cfg.dir_config / "ponderadores_clase.csv", schema_overrides={"codigo": pl.Utf8})
+    antes = (cfg.dir_config / "ponderadores_clase.csv").read_text(encoding="utf-8")
+    try:
+        (cfg.dir_config / "ponderadores_clase.csv").write_text(
+            antes + "04.5.1,Electricidad," + ",".join(["2.0"] * (len(pond.columns) - 2)) + "\n", encoding="utf-8")
+        y = indice.calcular(cfg, "semanal", estratificar=False, populares=None, directo=False, extra=lr)["indices"]
+    finally:
+        (cfg.dir_config / "ponderadores_clase.csv").write_text(antes, encoding="utf-8")
+    c = y.filter((pl.col("codigo") == "04.5.1") & (pl.col("nivel") == "clase") & (pl.col("region") == "GBA")).sort("periodo")
+    assert not c["indice"].is_nan().any() and not c["var_pct"].is_nan().any()
+    assert abs(c.filter(pl.col("periodo") == ps[-1])["var_pct"][0] - (math.exp(0.01) - 1) * 100) < 1e-3
 
 
 def test_modelos_d62_en_el_indice(cfg, monkeypatch):

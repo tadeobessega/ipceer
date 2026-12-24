@@ -914,7 +914,8 @@ el total no se presenta como nivel general.
   consultoras es el acumulado de sus últimas 4 semanas: se compara con nuestras 4 semanas encadenadas (antes
   se comparaba con el promedio simple semanal, unas 4 veces menor). El tablero suma la inflación acumulada
   por consultora desde la semana que se elija; una semana sin dato de una consultora no suma y se indica.
-  No cambia ningún número del índice.
+  No cambia ningún número del índice. (Corregida en D-94: no es un acumulado, es el promedio de cuatro semanas
+  contra el de las cuatro anteriores.)
 - **D-76 (27/11/2026). El relevamiento de tiendas en línea pasa a la ThinkPad.** La tarea diaria de la
   ThinkPad corre todos los días a las 08:00 y a las 13:00 (`scripts/nodo_scrapeo.ps1`) y, con
   `IPCEER_SCRAPEO=1`, releva ella misma las tiendas en línea (`ipceer web`) además de SEPA. Lo propio se
@@ -1156,6 +1157,14 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Semanas de LCG.** El gráfico trae la fecha del miércoles de cierre. Los datos de la segunda y la tercera semana de octubre de 2026 estaban una semana antes (W41 y W42): pasan a W42 y W43.
   - **Lectura automática.** El RPM cambió de formato en octubre: arranca con el nivel general y nombra alimentos en el texto ("alimentos bajó 0,22%", "alimentos (0,68%)"). El lector no lo tomaba y faltaban las semanas 50 y 51. Ahora lo lee y avisa si un informe no trae alimentos. No se toma el supuesto semanal de la proyección.
   - **Tablero.** El detalle de Consultoras va de lo más reciente a lo más viejo. La tabla de errores contra el INDEC sigue desde junio de 2026, para que el error medio no quede dominado por una sola consultora y por los meses de inflación de dos dígitos.
+
+**D-94 (24/12/2026). Comparación mes a mes con EcoGo, LCG y Econviews en el tablero.** No cambia el índice. La pestaña Consultoras abre con alimentos y bebidas no alcohólicas de GBA desde septiembre de 2024: el INDEC, el ipceer, la mediana y el rango de las tres, el error en los mismos meses, el ipceer contra cada una y la diferencia media entre estimaciones (`externos.comparacion`).
+  - **Qué es el mes de cada consultora.** Su dato mensual o, si no lo publica (LCG y casi siempre Econviews), el promedio de cuatro semanas que cierra más cerca del fin de mes, a no más de siete días. Sin eso, el mes queda sin dato: no se completa con la proyección. En el mes que el INDEC todavía no publicó va, como provisorio, el último promedio de cuatro semanas.
+  - **Qué es el ipceer de cada mes.** Hasta noviembre de 2026, la reconstrucción de D-92 (método mensual vigente con el archivo público de SEPA, `config/ipceer_alimentos_historico.csv`); desde diciembre, lo publicado, y en el mes en curso, la proyección del tablero. Abril, mayo y junio de 2026 no están en el archivo y julio no tiene mes anterior: no se estiman.
+  - **Cuentas.** Todo redondeado a un decimal, como publican las consultoras, y solo sobre los meses que tienen todas las comparadas: 14 con Econviews y 22 sin ella. La diferencia de error entre dos se prueba con una permutación exacta de signos.
+  - **Resultado a noviembre de 2026.** Error medio: Econviews 0,62; EcoGo 0,97; LCG 1,01; ipceer 1,16 (14 meses). Sin Econviews: EcoGo 0,96; LCG 0,98; ipceer 1,09 (22 meses). Contra EcoGo y LCG la diferencia puede ser azar (valor p de 0,51 y 0,58); contra Econviews, no (0,01). El sesgo del ipceer es chico (−0,2) y la correlación, −0,26.
+  - **Historia de Econviews.** Se cargaron 96 datos de sus tuits (semanal y promedio de cuatro semanas, de agosto de 2024 a octubre de 2026) y dos de LCG publicados en la prensa.
+  - **Corrige D-75.** El "promedio de 4 semanas" de LCG y Econviews no es el acumulado de cuatro semanas: es el promedio de las últimas cuatro contra el de las cuatro anteriores. Rehecho con sus propias semanas, el error medio de encadenarlas es de 0,76 puntos en LCG (71 semanas) y 0,39 en Econviews (18); con el promedio contra promedio, 0,06 y 0,05. La columna "ipceer" de las filas de cuatro semanas usa ahora esa cuenta y necesita ocho semanas propias (desde la 51 de 2026 en alimentos).
 
 ## 9. Limitaciones
 

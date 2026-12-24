@@ -254,6 +254,163 @@ def errores_consultoras(cfg: Config) -> list[dict]:
     return sorted(out, key=lambda r: (r["periodo"], r["rubro"], r["region"], r["fuente"]), reverse=False)
 
 
+# D-94: las consultoras que publican alimentos todas las semanas y tienen historia para comparar
+COMPARADAS = ("EcoGo", "LCG", "Econviews")
+# cuántos días puede distar del fin de mes el cierre de las cuatro semanas que se toman como dato del mes
+CIERRE_MAX_DIAS = 7
+
+
+def _decimas(v: float | None) -> int | None:
+    """Un decimal, como publican todos, en décimas enteras (así las comparaciones son exactas)."""
+    return None if v is None or v != v else math.floor(v * 10 + 0.5 + 1e-9)
+
+
+def _valor_p(dif: list[int]) -> float | None:
+    """Prueba exacta de cambio de signo sobre las diferencias de error de cada mes (en décimas): con qué
+    probabilidad saldría una diferencia media igual o mayor si las dos fueran igual de buenas."""
+    if not dif:
+        return None
+    dist = {0: 1.0}
+    for d in dif:
+        n: dict[int, float] = {}
+        for s, p in dist.items():
+            n[s + d] = n.get(s + d, 0.0) + p / 2
+            n[s - d] = n.get(s - d, 0.0) + p / 2
+        dist = n
+    return sum(p for s, p in dist.items() if abs(s) >= abs(sum(dif)))
+
+
+def _mes_anterior(m: str) -> str:
+    a, x = int(m[:4]), int(m[5:])
+    return f"{a - 1}-12" if x == 1 else f"{a}-{x - 1:02d}"
+
+
+def _dato_del_mes(filas: list[dict], mes: str, fin_semana: int, cerrado: bool) -> dict | None:
+    """El mes de una consultora: su dato mensual o, si no lo publica, el promedio de cuatro semanas que
+    cierra más cerca del fin de mes, a no más de CIERRE_MAX_DIAS. En un mes sin dato del INDEC vale, como
+    provisorio, el último promedio de cuatro semanas que cerró dentro del mes."""
+    m = [x for x in filas if x["medida"] == "mensual" and x["periodo"] == mes]
+    if m:
+        x = max(m, key=lambda r: r.get("publicado") or "")
+        return {"v": x["valor"], "url": x.get("url"), "nota": x.get("nota"), "publicado": x.get("publicado")}
+    a, b = int(mes[:4]), int(mes[5:])
+    fin = date(a + (b == 12), b % 12 + 1, 1) - timedelta(days=1)
+    cierres = []
+    for x in filas:
+        if x["medida"] == "promedio_4_semanas":
+            cierres.append((date.fromisocalendar(int(x["periodo"][:4]), int(x["periodo"][6:]), 1) + timedelta(days=fin_semana), x))
+    cerca = [(abs((c - fin).days), -c.toordinal(), c, x) for c, x in cierres if abs((c - fin).days) <= CIERRE_MAX_DIAS]
+    if cerca:
+        _, _, c, x = min(cerca, key=lambda q: q[:2])
+        prov = False
+    else:
+        dentro = [(c, x) for c, x in cierres if c.isoformat()[:7] == mes]
+        if cerrado or not dentro:
+            return None
+        c, x = max(dentro, key=lambda q: q[0])
+        prov = True
+    return {"v": x["valor"], "url": x.get("url"), "nota": x.get("nota"), "publicado": x.get("publicado"),
+            "cierre": c.isoformat(), **({"provisorio": True} if prov else {})}
+
+
+def comparacion(cfg: Config, series: dict | None = None) -> dict:
+    """D-94. Alimentos mes a mes, redondeado a un decimal como publican todos: el INDEC de GBA, el ipceer de
+    GBA y EcoGo, LCG y Econviews. Con eso, el error de cada una en los mismos meses, el ipceer contra cada
+    una y la distancia entre estimaciones.
+
+    El ipceer es una reconstrucción hasta noviembre de 2026: el método mensual calculado con el archivo
+    público de SEPA (config/ipceer_alimentos_historico.csv, D-92). Desde diciembre de 2026, el dato publicado."""
+    import csv
+    from .semanas_alt import DEFINICIONES, SEMANA_DE
+    ruta = cfg.dir_config / "ipceer_alimentos_historico.csv"
+    if not ruta.exists():
+        return {}
+    nos = {r["mes"]: float(r["var_pct"]) for r in csv.DictReader(open(ruta, encoding="utf-8")) if r["region"] == "GBA"}
+    if not nos:
+        return {}
+    reconstruidos, primero = set(nos), min(nos)
+    ind = (indec_variaciones(cfg, desde=_mes_anterior(primero)).get("alimentos") or {}).get("GBA") or {}
+    if not ind:
+        return {}
+    ult = max(ind)
+    s = ((series or {}).get("GBA") or {}).get("01") or {}
+    for x in s.get("mensual") or []:
+        if x.get("var") is not None and not x.get("parcial") and x["mes"] > max(reconstruidos):
+            nos[x["mes"]] = x["var"]
+    proy = s.get("proyeccion") or {}
+    en_curso = proy.get("mes") if proy.get("proyeccion") is not None and proy.get("mes", "") > max(nos) else None
+    if en_curso:
+        nos[en_curso] = proy["proyeccion"]
+    ext = [x for x in externos(cfg) if x["fuente"] in COMPARADAS and (x.get("rubro") or "").lower() == "alimentos"
+           and x.get("valor") is not None and x["medida"] in ("mensual", "promedio_4_semanas")]
+    por = {f: [x for x in ext if x["fuente"] == f] for f in COMPARADAS}
+    fin_sem = {f: DEFINICIONES[SEMANA_DE[f]]["fin"] for f in COMPARADAS}
+
+    meses, m = [], primero
+    while m <= max(max(nos), ult):
+        meses.append(m)
+        m = f"{int(m[:4]) + (m[5:] == '12')}-{int(m[5:]) % 12 + 1:02d}"
+    filas, E = [], {k: {} for k in ("ipceer", *COMPARADAS)}
+    I = {k: _decimas(v) for k, v in ind.items()}
+    for m in meses:
+        f = {"mes": m, "indec": ind.get(m), "indec_previo": ind.get(_mes_anterior(m)), "ipceer": None if m not in nos else _decimas(nos[m]) / 10,
+             "origen": None if m not in nos else "reconstruido" if m in reconstruidos else "proyeccion" if m == en_curso else "publicado"}
+        if m in nos:
+            E["ipceer"][m] = _decimas(nos[m])
+        for c in COMPARADAS:
+            f[c] = _dato_del_mes(por[c], m, fin_sem[c], m <= ult)
+            if f[c]:
+                E[c][m] = _decimas(f[c]["v"])
+        filas.append(f)
+
+    cerrados = [m for m in meses if m in I]
+    med = {}   # mediana de las consultoras, en décimas (puede caer en media décima)
+    for m in meses:
+        v = sorted(E[c][m] for c in COMPARADAS if m in E[c])
+        if len(v) > 1:
+            med[m] = (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2
+
+    def metricas(k: str, ms: list[str], todas: tuple[str, ...]) -> dict:
+        n = len(ms)
+        e = [E[k][m] - I[m] for m in ms]
+        p, i = [E[k][m] for m in ms], [I[m] for m in ms]
+        mp, mi = sum(p) / n, sum(i) / n
+        spi, sp, si = sum((a - mp) * (b - mi) for a, b in zip(p, i)), sum((a - mp) ** 2 for a in p), sum((b - mi) ** 2 for b in i)
+        # sube o baja respecto del último dato del INDEC, que se conoce al estimar; los meses sin cambio no cuentan
+        dire = [(E[k][m] - I[a]) * (I[m] - I[a]) > 0 for m in ms if (a := _mes_anterior(m)) in I and I[m] != I[a]]
+        cerca = 0.0
+        for m in ms:
+            errs = {c: abs(E[c][m] - I[m]) for c in todas}
+            mejor = [c for c, x in errs.items() if x == min(errs.values())]
+            cerca += (k in mejor) / len(mejor)
+        return {"k": k, "error": sum(map(abs, e)) / n / 10, "rmse": math.sqrt(sum(x * x for x in e) / n) / 10, "sesgo": sum(e) / n / 10,
+                "corr": spi / math.sqrt(sp * si) if sp and si else None, "direccion": sum(dire), "direccion_n": len(dire),
+                "max": max(map(abs, e)) / 10, "cerca": round(cerca, 2)}
+
+    comun = []
+    for cons in (COMPARADAS, tuple(c for c in COMPARADAS if c != "Econviews")):  # Econviews no publicó todos los meses
+        todas = ("ipceer", *cons)
+        ms = [m for m in cerrados if all(m in E[k] for k in todas)]
+        if ms:
+            comun.append({"consultoras": list(cons), "n": len(ms), "desde": ms[0], "hasta": ms[-1],
+                          "filas": sorted((metricas(k, ms, todas) for k in todas), key=lambda r: r["error"])})
+    uno = []
+    for nombre, s_ in [*((c, E[c]) for c in COMPARADAS), ("Mediana de las tres", med)]:
+        ms = [m for m in cerrados if m in s_ and m in E["ipceer"]]
+        if not ms:
+            continue
+        a, b = [abs(E["ipceer"][m] - I[m]) for m in ms], [abs(s_[m] - I[m]) for m in ms]
+        uno.append({"c": nombre, "n": len(ms), "ella": sum(b) / len(ms) / 10, "ipceer": sum(a) / len(ms) / 10,
+                    "gana": sum(x < y for x, y in zip(a, b)), "pierde": sum(x > y for x, y in zip(a, b)),
+                    "p": _valor_p([round(2 * (x - y)) for x, y in zip(a, b)])})
+    claves = ("ipceer", *COMPARADAS)
+    dist = [[None if a == b or not (c := [m for m in meses if m in E[a] and m in E[b]]) else sum(abs(E[a][m] - E[b][m]) for m in c) / len(c) / 10
+             for b in claves] for a in claves]
+    r = [(m, min(E[c][m] for c in COMPARADAS if m in E[c]), max(E[c][m] for c in COMPARADAS if m in E[c])) for m in cerrados if m in med and m in E["ipceer"]]
+    return {"region": "GBA", "ultimo_indec": ult, "filas": filas, "comun": comun, "uno": uno, "distancia": {"claves": list(claves), "v": dist},
+            "rango": {"n": len(r), "ipceer": sum(a <= E["ipceer"][m] <= b for m, a, b in r), "indec": sum(a <= I[m] <= b for m, a, b in r)}}
+
+
 def canasta_servicios(cfg: Config) -> dict:
     """Costo mensual de la canasta de servicios (config/regulados/servicios.yaml). Solo usa
     componentes con cantidad y tarifa con fuente; un mes tiene total solo si están todos."""

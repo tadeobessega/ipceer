@@ -213,6 +213,15 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
 #ct-dlg input,#ct-dlg select{width:100%;box-sizing:border-box;font:14px var(--font);padding:7px 8px;border:1px solid var(--line2)}
 #ct-dlg .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .ct-bar .btn{font-size:12px;padding:4px 10px}
+/* D-94: comparación con consultoras */
+.cel{display:inline-block;font-style:normal;padding:1px 7px;margin-right:-7px}
+.cel.a1{background:#1a7a43;color:#fff}.cel.a2{background:#cbe6d3}.cel.b1{background:#f6d3cc}.cel.b2{background:var(--neg);color:#fff}.cel.g{background:var(--line)}
+.cel a{color:inherit!important}
+.cel-ley{display:flex;flex-wrap:wrap;gap:8px 20px;margin:4px 0 12px;font-size:12.5px;color:var(--fg)}
+.cel-ley span{display:inline-flex;align-items:center;gap:8px}.cel-ley .cel{margin:0;min-width:34px;text-align:center;font:600 12px/18px var(--mono)}
+tr.encurso td,.ct tr.encurso td:first-child{background:var(--panel2)}
+.cmp-mas{align-self:flex-start;margin-top:14px}
+#t-cmp th.n:last-child,#t-cmp td:last-child{padding-right:14px}
 .btn.sec{color:var(--fg2);border-color:var(--line2)}.btn.neg{color:var(--neg);border-color:var(--neg)}
 .btn{font:600 13px var(--font);background:var(--panel);color:var(--accent);border:1px solid var(--accent);padding:8px 14px;cursor:pointer}
 .btn:hover{background:var(--accent);color:#fff}
@@ -646,6 +655,20 @@ footer.banner{flex-shrink:0;background:#2840a5;color:#fff;margin-top:0}
 
   <!-- CONSULTORAS -->
   <div data-panel="cons" hidden>
+    <section id="cmp-sec">
+      <h2 id="c-sec-comp">Comparación con otras consultoras</h2>
+      <p class="sub" id="cmp-intro"></p>
+      <div class="grid">
+        <div class="card s12"><h3>Estimaciones de alimentos del ipceer y de las consultoras</h3><p class="cap" id="cmp-cap"></p><div class="legend"><span><i style="background:var(--cian);height:3px;vertical-align:4px;width:16px"></i>INDEC</span><span><i style="background:var(--accent);height:3px;vertical-align:4px;width:16px"></i>ipceer</span><span><i style="background:var(--ambar);height:3px;vertical-align:4px;width:16px"></i>Mediana de las consultoras</span><span><i style="background:#fbe0b9"></i>Rango de las consultoras</span></div><div class="chart tall"><canvas id="c-cmp"></canvas></div>
+          <div id="cmp-caja" hidden><div class="cel-ley" id="cmp-ley" style="margin-top:20px"></div><div class="tablewrap"><table class="ct" id="t-cmp"></table></div><p class="cap" style="margin-top:10px">Cerca o lejos: error en valor absoluto contra el INDEC, comparado con el del ipceer. Subía o bajaba: la inflación del mes contra el último dato del INDEC. Sin color: erró lo mismo que el ipceer, o no hay ipceer ese mes. En negrita, la más cercana del mes. Cada número lleva a donde se publicó.</p></div>
+          <button type="button" class="btn sec sm cmp-mas" id="cmp-mas">Ver los datos mes a mes</button>
+          <div class="src">Fuente: INDEC, EcoGo, LCG, Econviews y elaboración propia en base a SEPA.</div></div>
+        <div class="card s12"><h3 class="h-seg"><span>Error en los mismos meses</span> <span class="seg" id="seg-cmp"></span></h3><p class="cap" id="cmp-cap2"></p><div class="tablewrap"><table class="ct" id="t-cmp-comun"></table></div><p class="cap" style="margin-top:10px">Sesgo: si estima de más (+) o de menos (−). Correlación: 1 si se mueve igual que el INDEC, 0 si no tiene relación. Acierta si sube o baja: contra el último dato del INDEC. Más cerca del dato: en cuántos meses fue la mejor; los empates se reparten. Todo redondeado a un decimal, como se publica.</p><div class="src">Fuente: INDEC, EcoGo, LCG, Econviews y elaboración propia en base a SEPA.</div></div>
+        <div class="card s6"><h3>El ipceer contra cada una</h3><p class="cap">Error medio en los meses que tienen las dos, puntos porcentuales</p><div class="tablewrap"><table class="ct" id="t-cmp-uno"></table></div><p class="cap" style="margin-top:10px">Gana el ipceer: meses en que quedó más cerca del INDEC, contra meses en que quedó más lejos. Valor p: probabilidad de ver esa diferencia de error si las dos fueran igual de buenas; por debajo de 0,05 no parece azar.</p><div class="src">Fuente: INDEC, EcoGo, LCG, Econviews y elaboración propia en base a SEPA.</div></div>
+        <div class="card s6"><h3>Diferencia media entre estimaciones</h3><p class="cap">Puntos porcentuales, sin signo, en los meses que tienen las dos</p><div class="tablewrap"><table class="ct" id="t-cmp-dist"></table></div><p class="cap" style="margin-top:10px" id="cmp-rango"></p><div class="src">Fuente: EcoGo, LCG, Econviews y elaboración propia en base a SEPA.</div></div>
+      </div>
+      <p class="sub" id="cmp-cierre" style="margin:18px 0 0"></p>
+    </section>
     <section>
       <h2 id="c-sec-med">Mediciones de las consultoras y las nuestras</h2>
       <p class="sub">Lo que publican otras mediciones de alta frecuencia, puesto al lado de nuestro dato equivalente: mismo rubro, misma semana o mes, misma medida (semanal, promedio de 4 semanas o mes). Las consultoras relevan canastas, fuentes y métodos distintos, así que importa más la dirección que el decimal. Cada dato externo lleva su enlace; se cargan en <span class="mono">config/externos.csv</span>.</p>
@@ -1213,6 +1236,7 @@ prom. 4 mens.  = (1 + prom. 4 sem.)^(30,44 / 7) − 1</div>
     <p>Cada sucursal se ubica en su departamento o partido con sus coordenadas y los polígonos de Georef. Por semana se calcula, para cada provincia y cada departamento: la <b>inflación</b> con los mismos productos de la misma cadena en el mismo lugar que la semana anterior, por clase del IPC y con los ponderadores de su región; y el <b>nivel de precios</b> con el mismo producto de la misma cadena en distintos lugares (100 = promedio del país). Un lugar sin productos comparables suficientes, o donde lo medido cubre menos del 20% de la canasta, queda en gris: no se completa.</p>`],
   ['externos','Consultoras, regulados y municipios',`
     <p><b>Consultoras.</b> Cada dato publicado (EcoGo, LCG y las que se sumen) se registra en <span class="f">config/externos.csv</span> con su enlace y se compara con nuestra medida equivalente: alimentos con la división 01, el nivel general con nuestro nivel general (desde la semana del 16 al 22 de noviembre de 2026, cuando se completó; antes, con el total de bienes), y la misma medida (semanal, promedio de 4 semanas o mensual). Las semanas de las consultoras no siempre coinciden con las semanas ISO (LCG y EcoGo cierran el miércoles, Econviews el jueves); la nota de cada fila lo aclara, y para alimentos hay una tabla con el ipceer rearmado con la semana de cada una. Los datos de EcoGo se leen de su propia página; los que una consultora publica solo en X o LinkedIn se cargan a mano, porque esos sitios no permiten la lectura automática. Cada consultora entra una vez por período: el dato mensual publicado y, si no hay, su última proyección.</p>
+    <p><b>Comparación mes a mes en alimentos.</b> Se toma alimentos y bebidas no alcohólicas de GBA desde septiembre de 2024, todo redondeado a un decimal. El mes de cada consultora es su dato mensual o, si no lo publica (LCG y casi siempre Econviews), su promedio de cuatro semanas: es el promedio de las últimas cuatro contra el de las cuatro anteriores, lo mismo que mide un mes contra el anterior. Se usa el que cierra más cerca del fin de mes, a no más de una semana; si no hay, el mes queda sin dato. El ipceer hasta noviembre de 2026 es una reconstrucción con el método mensual vigente y el archivo público de SEPA (entre 4 y 10 días por mes); abril, mayo y junio de 2026 no están en ese archivo, y julio no tiene mes anterior contra el cual compararse. La prueba de significatividad es exacta: con qué probabilidad saldría esa diferencia de error si en cada mes diera igual cuál de las dos se acerca más.</p>
     <p><b>Regulados.</b> Precios que no están en SEPA y que fija una norma pública (por ahora, el salario del personal de casas particulares, que el IPC usa para “Servicio doméstico”). Se registran en <span class="f">config/regulados/tarifas.csv</span> con valor, vigencia, norma y fuente. El precio de un mes es el promedio de sus días; un mes entra solo si todos sus días tienen una tarifa registrada, y si falta un mes la serie se corta. Se comparan con el rubro equivalente del INDEC en Validación.</p>
     <p><b>Municipios.</b> Las sucursales se ubican en su partido con los polígonos de Georef y se arma un índice propio con los mismos ponderadores de la región del IPC. Sirve para comparar con mediciones locales (por ejemplo, la de la Universidad de Morón) cuando se carga su fuente.</p>`],
   ['hilo','Hilo semanal',`
@@ -1810,10 +1834,10 @@ function nuestro(x){
   if(x.medida==='semanal'||x.medida==='promedio_4_semanas'){ const w=(s.semanal||[]).find(y=>y.semana===x.periodo); if(!w) return {v:null,txt:'sin dato esa semana'};
     const o=x.medida==='semanal'?((((D.originales||{})[reg]||{})[cod])||{})[x.periodo]:null; /* semanal: el dato original, el que había cuando publicaron */
     if(o!=null) return {v:o,txt:'Variación semanal, dato original'};
-    if(x.medida==='promedio_4_semanas'){ /* lo que publican las consultoras es el acumulado de las 4 semanas: se encadenan las 4 nuestras */
-      const S=(s.semanal||[]).filter(y=>y.semana<=x.periodo&&y.var!=null).slice(-4);
-      if(S.length<4||S[S.length-1].semana!==x.periodo) return {v:null,txt:'faltan semanas para el acumulado de 4'};
-      return {v:(S.reduce((a,y)=>a*(1+y.var/100),1)-1)*100,txt:'Acumulado de las últimas 4 semanas'+(w.parcial?' (semana incompleta)':'')}; }
+    if(x.medida==='promedio_4_semanas'){ /* D-94: lo que publican es el promedio de las últimas 4 semanas contra el de las 4 anteriores (no la suma de 4 semanas): hacen falta los niveles de 8 semanas nuestras */
+      const S=(s.semanal||[]).filter(y=>y.semana<=x.periodo&&y.indice!=null).slice(-8), pr=a=>a.reduce((t,y)=>t+y.indice,0)/a.length;
+      if(S.length<8||S[7].semana!==x.periodo) return {v:null,txt:'faltan semanas para el promedio de 4 contra 4'};
+      return {v:(pr(S.slice(4))/pr(S.slice(0,4))-1)*100,txt:'Promedio de 4 semanas contra las 4 anteriores'+(w.parcial?' (semana incompleta)':'')}; }
     return {v:w.var, txt:'Variación semanal'+(w.parcial?' (semana incompleta)':'')}; }
   if(x.medida==='mensual'||x.medida==='proyeccion_mensual'){ const m=(s.mensual||[]).find(y=>y.mes===x.periodo); if(!m) return {v:null,txt:'sin dato ese mes'};
     if(m.parcial){ const p=s.proyeccion; return p&&p.mes===x.periodo?{v:p.proyeccion,txt:'Proyección del mes (escenario)'}:{v:null,txt:'mes incompleto'}; }
@@ -1926,7 +1950,61 @@ function renderSemAlt(E){
     :'<tbody><tr><td class="muted">Todavía no hay datos semanales de alimentos de LCG, EcoGo o Econviews.</td></tr></tbody>')+
     (sinAlt.length?'':'<tbody><tr><td colspan="8" class="muted">El índice diario todavía no tiene dos semanas completas seguidas con esas definiciones.</td></tr></tbody>');
 }
+/* D-94: alimentos mes a mes, el ipceer y las consultoras contra el INDEC. Las cuentas vienen hechas (externos.comparacion) */
+const stCmp={abierta:false,conj:0}, CONS_CMP=['EcoGo','LCG','Econviews'];
+const r1c=v=>Math.floor(v*10+.5+1e-9)/10, dcm=v=>Math.round(v*10);
+const sgn=(v,d)=>(v>0&&+v.toFixed(d)?'+':'')+num(v,d).replace('-','−');
+function renderComp(){
+  const C=D.comparacion||{}, F=C.filas||[], sec=document.getElementById('cmp-sec'); sec.hidden=!F.length; if(!F.length) return;
+  const val=(f,k)=>k==='ipceer'?f.ipceer:(f[k]?r1c(f[k].v):null), con=f=>CONS_CMP.map(k=>val(f,k)).filter(v=>v!=null).sort((a,b)=>a-b);
+  const med=a=>a.length?(a[(a.length-1)>>1]+a[a.length>>1])/2:null, enc=f=>f.mes>C.ultimo_indec, nom=k=>k;
+  const G=C.comun||[], g3=G[0], g2=G[G.length-1], de=(g,k)=>g.filas.find(r=>r.k===k), b=v=>`<b class="mono">${v}</b>`, u=k=>(C.uno||[]).find(r=>r.c===k);
+  /* textos */
+  const ip=de(g2,'ipceer'), eg=de(g2,'EcoGo'), lc=de(g2,'LCG'), mj=g3.filas[0], i3=de(g3,'ipceer'), azar=['EcoGo','LCG'].every(k=>(u(k)||{}).p>.05);
+  document.getElementById('cmp-intro').innerHTML=`Alimentos y bebidas no alcohólicas de Gran Buenos Aires contra el dato del INDEC. En los ${b(g2.n)} meses que tienen EcoGo, LCG y el ipceer, el ipceer erró en promedio ${b(num(ip.error,2))} puntos; EcoGo, ${b(num(eg.error,2))}, y LCG, ${b(num(lc.error,2))}`+(azar?': la diferencia es chica y puede ser azar.':'.')+
+    (mj.k!=='ipceer'&&g3!==g2?` La que más se acerca es ${mj.k}: ${b(num(mj.error,2))} puntos en los ${b(g3.n)} meses que tienen las cuatro, contra ${b(num(i3.error,2))} del ipceer.`:'')+
+    ` En promedio el ipceer mide ${b(num(Math.abs(ip.sesgo),1))} puntos ${ip.sesgo<0?'menos':'más'} por mes que el INDEC`+(ip.direccion/ip.direccion_n<.7?', pero no acompaña bien las subas y las bajas':'')+`: acertó si la inflación subía o bajaba en ${b(ip.direccion)} de ${b(ip.direccion_n)} meses.`;
+  document.getElementById('cmp-cap').textContent=`Variación mensual, %, ${mesLbl(F[0].mes)} a ${mesLbl(F[F.length-1].mes)}`+(enc(F[F.length-1])?`. Punteado: ${mesLbl(F[F.length-1].mes)}, en curso`:'')+(F.some(f=>f.ipceer==null)?'. El ipceer se corta donde faltan días en el archivo de SEPA':'');
+  const cur=F.filter(enc), ult=cur[cur.length-1], fc=f=>f.cierre?` (al ${diaLbl(f.cierre)})`:'';
+  document.getElementById('cmp-cierre').innerHTML='<b>Qué falta para que la comparación sea pareja.</b> Las consultoras publicaron cada dato en el momento. El ipceer empezó en noviembre de 2026: hasta ese mes es una reconstrucción, con el método vigente y los miércoles y sábados del archivo público de SEPA, que no tiene abril, mayo ni junio de 2026. Casi todo su error está en verduras, frutas y carnes: con el dato del INDEC en esos tres rubros bajaría a <b class="mono">0,2</b> puntos.'+
+    (ult&&ult.ipceer!=null?` Desde diciembre se compara lo publicado: para ${mesLargo(ult.mes)} el ipceer proyecta ${b(pct(ult.ipceer,1))}`+(CONS_CMP.some(k=>ult[k])?'; en las últimas cuatro semanas, '+CONS_CMP.filter(k=>ult[k]).map(k=>`${k} midió ${b(pct(ult[k].v,1))}${fc(ult[k])}`).join(' y '):'')+'.':'');
+  /* gráfico: rango y mediana de las consultoras, INDEC e ipceer */
+  const lin=(label,data,c,w,o={})=>({label,data,borderColor:c,backgroundColor:c,borderWidth:w,pointRadius:2,pointHoverRadius:5,spanGaps:false,tension:0,segment:{borderDash:s=>enc(F[s.p1DataIndex])?[5,4]:undefined},...o});
+  const banda=(label,data,o)=>({label,data,banda:true,borderWidth:0,pointRadius:0,pointHoverRadius:0,backgroundColor:'#fbe0b9',borderColor:'transparent',spanGaps:false,order:9,...o});
+  draw('c-cmp',{type:'line',data:{labels:F.map(f=>mesLbl(f.mes)),datasets:[
+    banda('Máximo',F.map(f=>{const a=con(f); return a.length?a[a.length-1]:null;}),{fill:'+1'}), banda('Mínimo',F.map(f=>{const a=con(f); return a.length?a[0]:null;}),{fill:false}),
+    lin('Mediana de las consultoras',F.map(f=>med(con(f))),css('--ambar'),1.75,{pointRadius:0,order:3}),
+    lin('INDEC',F.map(f=>f.indec!=null?r1c(f.indec):null),css('--cian'),2.5,{order:2}), lin('ipceer',F.map(f=>f.ipceer),css('--accent'),2.5,{order:1})]},
+    options:baseOpts({plugins:{legend:{display:false},tooltip:{backgroundColor:'#111',titleFont:{family:css('--font'),weight:'600'},bodyFont:{family:css('--mono')},padding:10,cornerRadius:0,displayColors:false,filter:i=>i.dataset.label==='INDEC'||i.dataset.label==='ipceer'||(i.dataset.label==='Mediana de las consultoras'),
+      callbacks:{label:c=>c.dataset.label+': '+pct(c.parsed.y,1),afterBody:it=>{ const f=F[it[0].dataIndex]; return CONS_CMP.filter(k=>f[k]).map(k=>`${k}: ${pct(f[k].v,1)}${f[k].provisorio?fc(f[k]):''}`); }}}},
+      scales:{x:axX(),y:{...axY(v=>num(v,1)+'%'),ticks:{...axY(v=>num(v,1)+'%').ticks,maxTicksLimit:5}}}})});
+  /* tabla mes a mes. a: más cerca que el ipceer; b: más lejos; 1: acertó si subía o bajaba; 2: no; g: el ipceer o un empate que erró */
+  const cu={a1:0,a2:0,b1:0,b2:0,g:0}, K=['ipceer',...CONS_CMP];
+  const filas=[...F].reverse().map(f=>{ const Y=f.indec!=null?dcm(r1c(f.indec)):null, P=f.indec_previo!=null?dcm(r1c(f.indec_previo)):null, v=K.map(k=>val(f,k)), e=v.map(x=>x!=null&&Y!=null?Math.abs(dcm(x)-Y):null), m=Math.min(...e.filter(x=>x!=null));
+    const cel=(x,j)=>{ if(x==null) return '<td class="c"></td>'; const d=f[K[j]], txt=pct(x,1), t=j&&d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc([d.nota,d.publicado?'Publicado: '+d.publicado:''].filter(Boolean).join(' · '))}">${txt}</a>`:txt;
+      if(Y==null) return `<td class="c">${j?t:`<span class="p">${txt} p</span>`}</td>`;
+      const mal=P!=null&&Y!==P&&(dcm(x)-P)*(Y-P)<=0; let c=''; if(e[0]!=null){ c=!j||e[j]===e[0]?(mal?'g':''):(e[j]<e[0]?'a':'b')+(mal?2:1); if(c) cu[c]++; }
+      return `<td class="c"${e[j]===m?' style="font-weight:700"':''}>${c?`<span class="cel ${c}">${t}</span>`:t}</td>`; };
+    return `<tr class="${Y==null?'encurso':''}"><td>${mesLbl(f.mes)}${Y==null?' (en curso)':''}</td><td class="c">${f.indec!=null?pct(r1c(f.indec),1):''}</td>${v.map(cel).join('')}</tr>`; });
+  document.getElementById('t-cmp').innerHTML=`<thead><tr><th>Mes</th><th class="n">INDEC</th>${K.map(k=>`<th class="n">${nom(k)}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody>`;
+  document.getElementById('cmp-ley').innerHTML=[['a1','Más cerca que el ipceer, acertó si subía o bajaba'],['a2','Más cerca, no acertó si subía o bajaba'],['b1','Más lejos, acertó si subía o bajaba'],['b2','Más lejos, no acertó si subía o bajaba'],['g','El ipceer, o un empate, cuando no acertó']].map(([c,x])=>`<span><i class="cel ${c}">${cu[c]}</i>${x}</span>`).join('');
+  document.getElementById('cmp-caja').hidden=!stCmp.abierta; document.getElementById('cmp-mas').textContent=stCmp.abierta?'Ocultar los datos':'Ver los datos mes a mes';
+  /* error en los mismos meses */
+  const sg=document.getElementById('seg-cmp'); sg.innerHTML=G.map((g,i)=>`<button data-v="${i}" aria-pressed="${i===stCmp.conj}">${g.consultoras.includes('Econviews')?'Con Econviews':'Sin Econviews'}</button>`).join(''); sg.hidden=G.length<2;
+  const g=G[stCmp.conj]||g3; document.getElementById('cmp-cap2').textContent=`Variación mensual, puntos porcentuales, ${g.n} meses entre ${mesLbl(g.desde)} y ${mesLbl(g.hasta)}`;
+  document.getElementById('t-cmp-comun').innerHTML='<thead><tr><th>Estimación</th><th class="n">Error medio</th><th class="n">RMSE</th><th class="n">Sesgo</th><th class="n">Correlación</th><th class="n">Acierta si sube o baja</th><th class="n">Mayor error</th><th class="n">Más cerca del dato</th></tr></thead><tbody>'+
+    g.filas.map(r=>`<tr class="${r.k==='ipceer'?'hl':''}"><td>${r.k}</td><td class="c">${num(r.error,2)}</td><td class="c">${num(r.rmse,2)}</td><td class="c">${sgn(r.sesgo,2)}</td><td class="c">${r.corr==null?'–':num(r.corr,2).replace('-','−')}</td><td class="c">${r.direccion} de ${r.direccion_n}</td><td class="c">${num(r.max,1)}</td><td class="c">${num(r.cerca,r.cerca%1?1:0)} de ${g.n}</td></tr>`).join('')+'</tbody>';
+  /* mano a mano y distancia entre estimaciones */
+  document.getElementById('t-cmp-uno').innerHTML='<thead><tr><th>Consultora</th><th class="n">Meses</th><th class="n">Ella</th><th class="n">ipceer</th><th class="n">Gana el ipceer</th><th class="n">Valor p</th></tr></thead><tbody>'+
+    (C.uno||[]).map(r=>`<tr><td>${r.c}</td><td class="c">${r.n}</td><td class="c">${num(r.ella,2)}</td><td class="c">${num(r.ipceer,2)}</td><td class="c">${r.gana} a ${r.pierde}</td><td class="c">${r.p<.005?'&lt;0,01':num(r.p,2)}</td></tr>`).join('')+'</tbody>';
+  const Q=C.distancia||{claves:[],v:[]};
+  document.getElementById('t-cmp-dist').innerHTML=`<thead><tr><th></th>${Q.claves.map(k=>`<th class="n">${k}</th>`).join('')}</tr></thead><tbody>`+Q.claves.map((k,i)=>`<tr class="${k==='ipceer'?'hl':''}"><td>${k}</td>${Q.v[i].map(v=>`<td class="c">${v==null?'':num(v,2)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  document.getElementById('cmp-rango').textContent=C.rango&&C.rango.n?`El ipceer quedó dentro del rango de las consultoras en ${C.rango.ipceer} de ${C.rango.n} meses; el dato del INDEC, en ${C.rango.indec}.`:'';
+}
+document.getElementById('cmp-mas').addEventListener('click',()=>{ stCmp.abierta=!stCmp.abierta; renderComp(); });
+document.getElementById('seg-cmp').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; stCmp.conj=+b.dataset.v; renderComp(); });
 function renderExt(){
+  renderComp();
   const E=extTodos().filter(x=>x.tipo!=='municipio'), F=E.map(x=>({x,n:nuestro(x),cod:RUBRO_COD[(x.rubro||'').toLowerCase()]}));
   /* agrupado por índice comparable (rubro, región y medida); de cada uno, el último período con dato nuestro:
      cada consultora como punto, su mediana y el ipceer */
@@ -2205,9 +2283,10 @@ const NOTAS={
   'c-mun1':'Promedio de 4 semanas, mensualizado.',
   'c-mun2':'Variación mensual del municipio y de su región.',
   'c-cob':'Pesos de la canasta del IPC del INDEC (base dic-2016) por estado en el ipceer. Rayado: servicios.',
+  'c-cmp':'Alimentos y bebidas no alcohólicas de GBA. Consultoras: su dato del mes o, si no lo publican, el promedio de cuatro semanas que cierra más cerca del fin de mes. El ipceer es una reconstrucción hasta noviembre de 2026.',
   'c-ext':'Por índice comparable (mismo rubro, región y medida), el último período: cada consultora, su mediana y el ipceer. Semanal: dato original del ipceer.',
   'c-dots':()=>'Cada punto es una consultora; la cruz es la mediana'+(stDots.n?', que incluye al ipceer':'')+'. Valores redondeados a un decimal, como publican.'+(stDots.f==='m'?' Las que publican por semana se encadenan dentro del mes.':'')};
-const UNID={'c-sem':'Variación semanal, %','c-men':'Variación mensual, %','c-rot1':'% de los precios relevados','c-rot4':'Variación semanal, %','c-rot5':'% de los precios relevados','c-rot6':'% de la canasta','c-rot2':'Variación semanal, %','c-rot3':'% de la canasta y de los precios relevados','c-regu':'Variación mensual, %','c-real':'Índice real, base 100 en el primer mes con dato','c-pp':'Variación mensual, %','c-af':'Pesos por mes','c-cs':'Pesos por mes','c-mag':'Pesos por kilo vivo','c-comb1':'Variación mensual, %','c-comb2':'Desvío estándar, %','c-comb3':'%','c-dia':'Índice','c-niv':'Índice, base octubre de 2026 = 100','c-emp':'Índice','c-reg':'Variación mensualizada, %','c-nreg':'Diferencia con el promedio del país, %','c-nreg2':'Índice, promedio del país = 100','c-can1':'Pesos por adulto equivalente','c-can2':'Variación mensual, %','c-can3':'Pesos por adulto equivalente','c-cad1':'Índice, mediana de las cadenas = 100','c-cad2':'Índice, promedio de las cadenas = 100','c-cad3':'%','c-cad4':'Variación semanal, %','c-car':'Variación mensual, %','c-v1':'Índice','c-v2':'Variación mensual, %','c-v3':'Puntos porcentuales','c-v4':'%','c-v5':'Puntos porcentuales','c-var':'Variación mensual, %','c-mun1':'Variación mensualizada, %','c-mun2':'Variación mensual, %','c-ext':'Variación, %','c-acu':'Variación acumulada, %','c-cob':'% del consumo de los hogares','c-dots':()=>`Variación ${stDots.f==='s'?'semanal':'mensual'}, %`};
+const UNID={'c-cmp':'Variación mensual, %','c-sem':'Variación semanal, %','c-men':'Variación mensual, %','c-rot1':'% de los precios relevados','c-rot4':'Variación semanal, %','c-rot5':'% de los precios relevados','c-rot6':'% de la canasta','c-rot2':'Variación semanal, %','c-rot3':'% de la canasta y de los precios relevados','c-regu':'Variación mensual, %','c-real':'Índice real, base 100 en el primer mes con dato','c-pp':'Variación mensual, %','c-af':'Pesos por mes','c-cs':'Pesos por mes','c-mag':'Pesos por kilo vivo','c-comb1':'Variación mensual, %','c-comb2':'Desvío estándar, %','c-comb3':'%','c-dia':'Índice','c-niv':'Índice, base octubre de 2026 = 100','c-emp':'Índice','c-reg':'Variación mensualizada, %','c-nreg':'Diferencia con el promedio del país, %','c-nreg2':'Índice, promedio del país = 100','c-can1':'Pesos por adulto equivalente','c-can2':'Variación mensual, %','c-can3':'Pesos por adulto equivalente','c-cad1':'Índice, mediana de las cadenas = 100','c-cad2':'Índice, promedio de las cadenas = 100','c-cad3':'%','c-cad4':'Variación semanal, %','c-car':'Variación mensual, %','c-v1':'Índice','c-v2':'Variación mensual, %','c-v3':'Puntos porcentuales','c-v4':'%','c-v5':'Puntos porcentuales','c-var':'Variación mensual, %','c-mun1':'Variación mensualizada, %','c-mun2':'Variación mensual, %','c-ext':'Variación, %','c-acu':'Variación acumulada, %','c-cob':'% del consumo de los hogares','c-dots':()=>`Variación ${stDots.f==='s'?'semanal':'mensual'}, %`};
 /* pestañas cuyos gráficos dependen de la región y la serie elegidas arriba */
 const CON_FILTRO_GLOBAL=new Set(['res','rot','ser']);
 function partirLineas(x,txt,ancho){ const ps=txt.split(/\s+/), ls=[]; let l=''; ps.forEach(p=>{ const t=l?l+' '+p:p; if(x.measureText(t).width>ancho&&l){ ls.push(l); l=p; } else l=t; }); if(l) ls.push(l); return ls; }

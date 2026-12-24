@@ -545,3 +545,32 @@ def test_externos_sin_repetidos():
     c = Counter((r["fuente"], r["periodo"], r["rubro"], r["region"]) for r in filas if r["medida"] == "semanal" and r["fuente"] in ("LCG", "EcoGo"))
     assert not [k for k, n in c.items() if n > 1]
     assert all(r["url"].startswith("http") for r in filas)
+
+
+def test_comparacion_con_consultoras(cfg, monkeypatch):
+    """D-94: el dato del mes de cada consultora, la prueba exacta y el error en los mismos meses."""
+    from ipceer import externos
+
+    def x(periodo, v, medida="promedio_4_semanas"):
+        return {"periodo": periodo, "medida": medida, "valor": v, "publicado": "", "url": "http://x", "nota": ""}
+    # LCG cierra el miércoles: la semana 48 el 25/11 y la 49 el 2/12; vale la más cercana al 30/11
+    d = externos._dato_del_mes([x("2026-W48", 0.9), x("2026-W49", 1.1)], "2026-11", 2, True)
+    assert (d["v"], d["cierre"], d.get("provisorio")) == (1.1, "2026-12-02", None)
+    assert externos._dato_del_mes([x("2026-W49", 1.1), x("2026-11", 0.8, "mensual")], "2026-11", 2, True)["v"] == 0.8
+    assert externos._dato_del_mes([x("2026-W47", 1.5)], "2026-11", 2, True) is None           # cierra 12 días antes: sin dato
+    assert externos._dato_del_mes([x("2026-W47", 1.5)], "2026-11", 2, False)["provisorio"]   # mes en curso: provisorio
+    assert externos._valor_p([1, 1, 1]) == 0.25 and externos._valor_p([0, 0]) == 1.0 and externos._valor_p([]) is None
+    assert externos._decimas(0.25) == 3 and externos._decimas(-0.24) == -2
+
+    import csv
+    nos = {r["mes"]: float(r["var_pct"]) for r in csv.DictReader(open(cfg.dir_config / "ipceer_alimentos_historico.csv", encoding="utf-8"))}
+    meses = [f"{a}-{m:02d}" for a in (2024, 2025, 2026) for m in range(1, 13) if "2024-08" <= f"{a}-{m:02d}" <= "2026-11"]
+    monkeypatch.setattr(externos, "indec_variaciones", lambda cfg, desde=None: {"alimentos": {"GBA": {m: round(nos.get(m, 2.0), 1) for m in meses}}})
+    c = externos.comparacion(cfg, {"GBA": {"01": {"mensual": [], "proyeccion": {"mes": "2026-12", "proyeccion": 1.2}}}})
+    f = {r["mes"]: r for r in c["filas"]}
+    assert f["2026-04"]["ipceer"] is None and f["2026-12"]["origen"] == "proyeccion" and f["2026-12"]["indec"] is None
+    # con un INDEC igual al ipceer, el error del ipceer es cero y le gana a todas; el mes en curso no entra en las cuentas
+    for g in c["comun"]:
+        assert g["filas"][0]["k"] == "ipceer" and g["filas"][0]["error"] == 0 and g["hasta"] == "2026-11"
+        assert sum(r["cerca"] for r in g["filas"]) == pytest.approx(g["n"], abs=0.05)
+    assert all(r["ipceer"] == 0 and r["pierde"] == 0 for r in c["uno"])

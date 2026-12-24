@@ -175,6 +175,10 @@ def _datos_fuentes(cfg, datos: dict) -> None:
         datos["cobertura_canasta"] = resumen.canasta_cobertura(cfg)
     except Exception as e:
         log.warning("Regulados y consultoras: %s", e)
+    try:  # D-94: alimentos mes a mes, el ipceer y las consultoras contra el INDEC
+        datos["comparacion"] = resumen._limpio(externos.comparacion(cfg, datos.get("series")))
+    except Exception as e:
+        log.warning("Comparación con consultoras: %s", e)
     try:
         # series oficiales nacionales para la serie empalmada (se refrescan apenas el INDEC publica)
         ind = validacion.leer_indec(indec.directorio(cfg)).filter(

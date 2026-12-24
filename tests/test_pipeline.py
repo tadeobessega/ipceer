@@ -505,3 +505,43 @@ def test_consultoras_auto_tuits_y_prensa():
          "LCG y Analytica midieron 0,3% y 0,5% en la segunda semana de noviembre en alimentos.")
     f = frases_prensa(t, nombres, date(2026, 11, 21), "u")
     assert [(x["fuente"], x["periodo"], x["valor"]) for x in f] == [("LCG", "2026-W47", 0.3)]
+
+
+def test_rpm_formato_con_nivel_general_y_alimentos():
+    """D-93: el RPM que arranca con el nivel general también trae alimentos, a veces en baja."""
+    from datetime import date
+    from ipceer.consultoras import leer_rpm
+    from ipceer.consultoras_auto import tuit_ecogo
+
+    def leer(titulo, cuerpo):
+        h = f"<title>RPM – {titulo} – EcoGo</title><div>x</div><h1>RPM – {titulo}</h1><p>14 diciembre, 2026</p><p>{cuerpo}</p>"
+        return {(x["medida"], x["periodo"], x["rubro"]): x["valor"] for x in leer_rpm(h, "u")}
+
+    f = leer("2da semana de diciembre 2026", "El RPM subió 0,16% en la segunda semana de diciembre. Información y comunicación subió "
+             "0,33% y alimentos bajó 0,22%. Diciembre se encamina a 1,6% mensual. Con 0,3% semanal para alimentos en las dos semanas")
+    assert f == {("semanal", "2026-W50", "total"): 0.16, ("semanal", "2026-W50", "alimentos"): -0.22,
+                 ("proyeccion_mensual", "2026-12", "total"): 1.6}
+    f = leer("3ra semana de diciembre 2026", "El RPM subió 0,44% en la tercera semana de diciembre. El dato lo explicaron "
+             "cigarrillos (6,08%) y alimentos (0,68%). Diciembre se encamina a 1,6% mensual")
+    assert f[("semanal", "2026-W51", "alimentos")] == 0.68
+    # sin el dato de la semana no se toma el supuesto de la proyección
+    f = leer("1ra semana de diciembre 2026", "El RPM subió 1,25% en la primera semana de diciembre. Diciembre se encamina a 1,7% "
+             "mensual. Con 0,3% semanal para alimentos (0,3%) cerraría en 1,7%")
+    assert ("semanal", "2026-W49", "alimentos") not in f
+    f = leer("Noviembre 2026", "En noviembre el RPM registró un aumento de 1,7% en el nivel general. Alimentos y bebidas subió 1,9% (2,5% en octubre)")
+    assert f == {("mensual", "2026-11", "total"): 1.7, ("mensual", "2026-11", "alimentos"): 1.9}
+    f = {(x["medida"], x["rubro"]): x["valor"] for x in tuit_ecogo(
+        "Relevamiento de Precios Minoristas Eco Go | 3ra semana de diciembre 2026 📌El RPM subió 0,44% en la tercera semana de diciembre "
+        "📌Var. semanal de alimentos: 0,68% 📌Proyección RPM Diciembre: 1,6%", date(2026, 12, 23), "u")}
+    assert f == {("semanal", "alimentos"): 0.68, ("semanal", "total"): 0.44, ("proyeccion_mensual", "total"): 1.6}
+
+
+def test_externos_sin_repetidos():
+    """D-93: en externos.csv una fuente tiene un solo dato semanal por período y rubro."""
+    import csv
+    from collections import Counter
+    from pathlib import Path
+    filas = list(csv.DictReader(open(Path(__file__).parents[1] / "config" / "externos.csv", encoding="utf-8")))
+    c = Counter((r["fuente"], r["periodo"], r["rubro"], r["region"]) for r in filas if r["medida"] == "semanal" and r["fuente"] in ("LCG", "EcoGo"))
+    assert not [k for k, n in c.items() if n > 1]
+    assert all(r["url"].startswith("http") for r in filas)

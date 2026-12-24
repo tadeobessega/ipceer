@@ -1150,6 +1150,13 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Frescos: queda pendiente** hasta que salga el INDEC de diciembre (a pedido de Tadeo). Ese mes separa bien los métodos: con días hasta el 19/12, alimentos GBA da +1,4% con el mensual publicado y −1,1% con frescos por kilo y verduras por especie y mayorista. Si se adopta, el semanal tiene que pasar al mismo criterio: con el método de D-37 los envasados quedan 0,3 puntos por mes abajo del INDEC, y con el filtro de populares, 0,1.
   - **Advertencia.** La combinación de frescos se eligió mirando estos mismos meses, así que en los próximos va a rendir algo menos.
 
+**D-93 (24/12/2026). La historia completa de EcoGo y LCG.** No cambia el índice. Se cargaron en `config/externos.csv` 444 datos con enlace:
+  - **EcoGo, desde enero de 2023:** alimentos semanal, cierre del mes (alimentos y nivel general) y última proyección de cada mes. Salen de los informes del RPM de su página y se cruzaron con los tuits de su cuenta: solo difiere la tercera semana de junio de 2026 (0,3% en la página, 0,2% en el tuit; queda la página). El nivel general mensual falta en los meses en que no lo publicaron ni en la página ni en X.
+  - **LCG, alimentos:** la serie semanal desde el 22/1/2025 sale de los números impresos en los gráficos de sus informes, publicados en X por Pablo Wende y Juan Pablo Marino; no se midió ninguna barra. Los gráficos de distintas fechas coinciden entre sí, así que LCG no revisa. El promedio de 4 semanas va de noviembre de 2024 a febrero de 2026 completo y después solo donde se publicó.
+  - **Semanas de LCG.** El gráfico trae la fecha del miércoles de cierre. Los datos de la segunda y la tercera semana de octubre de 2026 estaban una semana antes (W41 y W42): pasan a W42 y W43.
+  - **Lectura automática.** El RPM cambió de formato en octubre: arranca con el nivel general y nombra alimentos en el texto ("alimentos bajó 0,22%", "alimentos (0,68%)"). El lector no lo tomaba y faltaban las semanas 50 y 51. Ahora lo lee y avisa si un informe no trae alimentos. No se toma el supuesto semanal de la proyección.
+  - **Tablero.** El detalle de Consultoras va de lo más reciente a lo más viejo. La tabla de errores contra el INDEC sigue desde junio de 2026, para que el error medio no quede dominado por una sola consultora y por los meses de inflación de dos dígitos.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

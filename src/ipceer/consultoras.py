@@ -64,6 +64,19 @@ def _texto(h: str) -> str:
     return re.sub(r"[ \t\xa0]+", " ", re.sub(r"\n\s*\n+", "\n", t))
 
 
+def _alimentos_semana(t: str) -> float | None:
+    """Alimentos en el formato del RPM que arranca con el nivel general (desde octubre de 2026):
+    "alimentos bajó 0,22%", "Alimentos y bebidas no alcohólicas subió 1,03%" o "alimentos (0,68%)".
+    Los supuestos de la proyección ("0,3% semanal para alimentos") no entran: se corta antes."""
+    t = re.split(_MES + r" se encamina a", t, maxsplit=1, flags=re.I)[0]
+    a = r"\balimentos(?: y bebidas(?: no alcohólicas)?)?"
+    m = re.search(a + r" (subió|aumentó|avanzó|bajó|cayó|retrocedió) (\d+(?:,\d+)?)\s?%", t, re.I)
+    if m:
+        return _num(m.group(2)) * (-1 if m.group(1).lower() in ("bajó", "cayó", "retrocedió") else 1)
+    m = re.search(a + r" \(([-−]?\d+(?:,\d+)?)\s?%\)", t, re.I)
+    return _num(m.group(1).replace("−", "-")) if m else None
+
+
 def leer_rpm(h: str, url: str) -> list[dict]:
     """Filas de externos.csv que salen de un informe del RPM (vacío si no hay un dato inequívoco)."""
     t = _texto(h)
@@ -96,6 +109,13 @@ def leer_rpm(h: str, url: str) -> list[dict]:
             val = _num(va.group(2)) * (-1 if va.group(1) == "baja" else 1)
             filas.append(base | {"periodo": per, "medida": "semanal", "rubro": "alimentos", "region": None, "valor": val,
                                  "nota": f"RPM, {nom}: alimentos consumidos dentro del hogar (página de EcoGo; lectura automática)"})
+        elif per and v:
+            val = _alimentos_semana(cuerpo[v.start():])
+            if val is not None:
+                filas.append(base | {"periodo": per, "medida": "semanal", "rubro": "alimentos", "region": None, "valor": val,
+                                     "nota": f"RPM, {nom}: alimentos (página de EcoGo; lectura automática)"})
+            else:
+                log.warning("EcoGo: el informe trae el nivel general pero no alimentos: %s", url)
         if per and not (v or va):
             log.warning("EcoGo: sin dato semanal reconocible en %s", url)
         # proyección del nivel general en el formato anterior: "la inflación general se proyecta en torno al 1,9% mensual"
@@ -105,13 +125,19 @@ def leer_rpm(h: str, url: str) -> list[dict]:
                                  "valor": _num(pg.group(1)), "nota": f"Proyección con datos a la {nom} (página de EcoGo; lectura automática)"})
     elif m_mes:
         mes, anio = MESES.index(m_mes.group(1).lower()) + 1, int(m_mes.group(2))
-        v = re.search(r"RPM registró un (incremento|aumento|alza|baja) del (-?\d+(?:,\d+)?)\s?% mensual en el nivel general", cuerpo)
+        v = re.search(r"RPM registró un[a]? (incremento|aumento|alza|suba|baja) del? (-?\d+(?:,\d+)?)\s?% (?:mensual )?en el nivel general", cuerpo)
         if v:
             val = _num(v.group(2)) * (-1 if v.group(1) == "baja" else 1)
             filas.append(base | {"periodo": f"{anio}-{mes:02d}", "medida": "mensual", "rubro": "total", "valor": val,
                                  "nota": f"RPM de {MESES[mes - 1]} (página de EcoGo; lectura automática)"})
         else:
             log.warning("EcoGo: sin dato mensual reconocible en %s", url)
+        # "Alimentos y bebidas subió 1,9% (2,5% en octubre)", formato de noviembre de 2026
+        va = re.search(r"Alimentos y bebidas (subió|aumentó|bajó|cayó) (\d+(?:,\d+)?)\s?%", cuerpo) if v else None
+        if va:
+            val = _num(va.group(2)) * (-1 if va.group(1) in ("bajó", "cayó") else 1)
+            filas.append(base | {"periodo": f"{anio}-{mes:02d}", "medida": "mensual", "rubro": "alimentos", "valor": val,
+                                 "nota": f"RPM de {MESES[mes - 1]}: alimentos y bebidas (página de EcoGo; lectura automática)"})
     # proyección del mes: "Noviembre se encamina a 1,9% mensual"
     for p in re.finditer(_MES + r" se encamina a (\d+(?:,\d+)?)\s?% mensual", cuerpo, re.I):
         mes = MESES.index(p.group(1).lower()) + 1

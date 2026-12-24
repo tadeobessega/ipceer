@@ -99,6 +99,11 @@ def tuit_ecogo(t: str, pub: date, url: str) -> list[dict]:
         if per and a:
             filas.append(_fila("EcoGo", per, "semanal", "alimentos", None, _n(a.group(1)), pub, url,
                                f"RPM, {nom}: alimentos (cuenta de EcoGo en X; lectura automática)"))
+        g = re.search(r"El RPM (subió|aumentó|bajó|cayó) " + _NUM + r"\s?% en la \w+ semana", t, re.I)
+        if per and g:  # formato del 23/12/2026
+            filas.append(_fila("EcoGo", per, "semanal", "total", "Nacional",
+                               _n(g.group(2)) * (-1 if g.group(1).lower() in ("bajó", "cayó") else 1), pub, url,
+                               f"RPM, {nom} (cuenta de EcoGo en X; lectura automática)"))
         p = re.search(r"Proyección RPM " + _MES + r":\s*" + _NUM + r"\s?%", t, re.I)
         if p:
             mp = _mes(p.group(1))

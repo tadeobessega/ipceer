@@ -206,6 +206,11 @@ def externos(cfg: Config) -> list[dict]:
     return df.sort("publicado", nulls_last=True).to_dicts()
 
 
+# D-93: la historia de EcoGo desde 2023 está en externos.csv, pero esta tabla sigue desde junio de 2026: con
+# una sola consultora y los meses de inflación de dos dígitos, el error medio dejaría de decir algo del conjunto
+ERRORES_DESDE = "2026-06"
+
+
 def errores_consultoras(cfg: Config) -> list[dict]:
     """Error de cada estimación mensual publicada (config/externos.csv) contra el dato del INDEC del
     mismo mes, rubro y región (D-29). Usa la variación mensual que publica el INDEC (v_m_IPC). Total
@@ -233,6 +238,8 @@ def errores_consultoras(cfg: Config) -> list[dict]:
     out, vistos = [], set()
     for x in ext:
         if x.get("medida") not in ("mensual", "proyeccion_mensual") or x.get("valor") is None:
+            continue
+        if x["periodo"] < ERRORES_DESDE:
             continue
         c = cod.get((x.get("rubro") or "").lower())
         reg = x.get("region") or "Nacional"

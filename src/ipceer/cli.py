@@ -491,15 +491,19 @@ DE_LA_PC = ("validacion", "carrera_historico", "variantes", "combustibles")
 def _carrera_en_github(cfg, base: dict, datos: dict) -> None:
     """D-95: la carrera de métodos, en otro proceso (para no sumar su memoria a la del cálculo ni
     arriesgar el tablero) y después de calcular, porque compara también el número publicado. De la PC
-    salen solo la prueba 2017-2018 y, la primera vez, el registro de estimaciones. Si falla, queda la
-    última de la PC y resultados/carrera_fallo.txt, con el que la corrida abre un issue."""
+    sale solo la prueba 2017-2018. La primera vez, el registro arranca de config/pronosticos_inicial.csv
+    (o, si falta, del de la PC). Si falla, queda la última de la PC y resultados/carrera_fallo.txt, con
+    el que la corrida abre un issue."""
     import subprocess
     from . import carrera
     res = cfg.ruta("resultados")
     (res / "carrera_pc.json").write_text(json.dumps({k: base.get(k) or {} for k in ("carrera", "carrera_historico")},
                                                     ensure_ascii=False), encoding="utf-8")
     reg = res / "pronosticos.csv"
-    if not reg.exists() and base.get("pronosticos"):
+    inicial = cfg.raiz / "config" / "pronosticos_inicial.csv"
+    if not reg.exists() and inicial.exists():
+        reg.write_bytes(inicial.read_bytes())
+    elif not reg.exists() and base.get("pronosticos"):
         pl.DataFrame(base["pronosticos"], infer_schema_length=None).write_csv(reg)
     fallo = res / "carrera_fallo.txt"
     fallo.unlink(missing_ok=True)

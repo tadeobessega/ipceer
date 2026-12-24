@@ -1171,7 +1171,7 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Otro problema.** La fila "Publicado" era solo SEPA con el método vigente, sin tiendas en línea, tarifas, alquileres ni modelos. Coincidía con lo publicado en alimentos, no en el nivel general.
   - **Qué cambia.** `ipceer github` corre la carrera en cada cálculo completo, después del índice y en un proceso aparte. De la PC sale solo la prueba 2017-2018, que necesita los paneles de esos años. El registro de estimaciones (`pronosticos.csv`) se guarda en el release. Si la carrera falla, el tablero sale igual con la última de la PC y se abre un issue.
   - **Filas.** "Publicado" es ahora el nivel general mensual del tablero, desde diciembre de 2026. La que se llamaba así pasa a "Solo SEPA, con el método vigente". Los dos ajustes experimentales (D-22) parten de esa.
-  - **Registro.** Se juntaron las estimaciones de la HP15, la corrida de la ThinkPad del 13/12 y los valores publicados cada día (`vintages.csv`). Los días en que no corrió la carrera quedan sin dato en los demás métodos: no se rehacen.
+  - **Registro.** Arranca de `config/pronosticos_inicial.csv`, que junta las estimaciones de la HP15, la corrida de la ThinkPad del 13/12 y los valores publicados cada día (`vintages.csv`) hasta el 24/12. Los días en que no corrió la carrera quedan sin dato en los demás métodos: no se rehacen.
 
 ## 9. Limitaciones
 

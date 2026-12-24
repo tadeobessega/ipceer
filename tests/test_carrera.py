@@ -33,7 +33,7 @@ def test_carrera_corre_todas_y_anota(cfg):
 
 def test_carrera_en_github(cfg, monkeypatch):
     """D-95: sin los paneles 2016-2018, la prueba histórica sale de la PC; la fila publicada es la del
-    tablero; el registro de la PC se continúa; y si la carrera falla, queda la última y un aviso."""
+    tablero; el registro inicial se continúa; y si la carrera falla, queda la última y un aviso."""
     import json
     import subprocess
     from ipceer import cli
@@ -44,8 +44,9 @@ def test_carrera_en_github(cfg, monkeypatch):
     monkeypatch.setitem(cfg["indice"], "nivel_general_desde_mes", "2026-10")
     base = {"carrera": {"variantes": [{"id": "base", "historico_vs_general": {"rmse": 0.7}, "historico_vs_replica": {"rmse": 0.6},
                                        "alimentos": {"GBA": {"historico_vs_indec": {"rmse": 0.9}}}, "historico_al_dia": True}]},
-            "carrera_historico": {}, "pronosticos": [{"calculado": "2026-11-11", "mes": "2026-10", "variante": "base",
-                                                      "var_pct": 0.5, "parcial": True, "cobertura_pct": 30.0}]}
+            "carrera_historico": {}, "pronosticos": []}
+    (cfg.raiz / "config" / "pronosticos_inicial.csv").write_text(
+        "calculado,mes,variante,var_pct,parcial,cobertura_pct\n2026-11-11,2026-10,base,0.5,true,30.0\n", encoding="utf-8")
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: carrera.actual(cfg))
     datos = {}
     cli._carrera_en_github(cfg, base, datos)

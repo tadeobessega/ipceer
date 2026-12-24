@@ -483,8 +483,36 @@ def cmd_diario(cfg, args):
 
 
 # partes del tablero que GitHub no puede recalcular (necesitan la historia completa de la PC):
-# se toman del último datos.json de la PC
-DE_LA_PC = ("validacion", "carrera", "carrera_historico", "variantes", "pronosticos", "combustibles")
+# se toman del último datos.json de la PC. La carrera de métodos salía de acá y quedó congelada cuando
+# la HP15 dejó de correrla: desde D-95 la calcula GitHub (_carrera_en_github)
+DE_LA_PC = ("validacion", "carrera_historico", "variantes", "combustibles")
+
+
+def _carrera_en_github(cfg, base: dict, datos: dict) -> None:
+    """D-95: la carrera de métodos, en otro proceso (para no sumar su memoria a la del cálculo ni
+    arriesgar el tablero) y después de calcular, porque compara también el número publicado. De la PC
+    salen solo la prueba 2017-2018 y, la primera vez, el registro de estimaciones. Si falla, queda la
+    última de la PC y resultados/carrera_fallo.txt, con el que la corrida abre un issue."""
+    import subprocess
+    from . import carrera
+    res = cfg.ruta("resultados")
+    (res / "carrera_pc.json").write_text(json.dumps({k: base.get(k) or {} for k in ("carrera", "carrera_historico")},
+                                                    ensure_ascii=False), encoding="utf-8")
+    reg = res / "pronosticos.csv"
+    if not reg.exists() and base.get("pronosticos"):
+        pl.DataFrame(base["pronosticos"], infer_schema_length=None).write_csv(reg)
+    fallo = res / "carrera_fallo.txt"
+    fallo.unlink(missing_ok=True)
+    try:
+        subprocess.run([sys.executable, "-m", "ipceer.cli", "carrera"], check=True, timeout=1200)
+        datos["carrera"] = json.loads((res / "carrera.json").read_text(encoding="utf-8"))
+        datos["pronosticos"] = carrera.registro(cfg, datos["carrera"]["meses"][-2:])
+    except Exception as e:
+        log.error("Carrera de métodos: %s", e)
+        fallo.write_text(str(e)[:500], encoding="utf-8")
+        for k in ("carrera", "pronosticos"):
+            if base.get(k):
+                datos[k] = base[k]
 
 
 def cmd_surtidor(cfg, args):
@@ -521,8 +549,8 @@ def cmd_github(cfg, args):
 
     GitHub tiene los días procesados desde el 1/11/2026 (proc_*.tar del release) y, en la rama
     datos-base, los paneles de los períodos cerrados antes que no puede rehacer. Con eso calcula el
-    tramo publicado igual que la PC; lo que necesita la historia completa (validación 2016-2018,
-    carrera de métodos, combustibles) sale del último datos.json de la PC (`--base`)."""
+    tramo publicado igual que la PC, y la carrera de métodos (D-95); lo que necesita la historia completa
+    (validación 2016-2018, combustibles) sale del último datos.json de la PC (`--base`)."""
     from pathlib import Path
     try:
         indec.descargar(cfg)
@@ -551,6 +579,7 @@ def cmd_github(cfg, args):
     for k in DE_LA_PC:
         if k in base:
             datos[k] = base[k]
+    _carrera_en_github(cfg, base, datos)
     for k, v in base.items():
         if k not in datos or datos[k] in (None, {}, []):
             datos[k] = v

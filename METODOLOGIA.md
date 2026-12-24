@@ -1166,6 +1166,13 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Historia de Econviews.** Se cargaron 96 datos de sus tuits (semanal y promedio de cuatro semanas, de agosto de 2024 a octubre de 2026) y dos de LCG publicados en la prensa.
   - **Corrige D-75.** El "promedio de 4 semanas" de LCG y Econviews no es el acumulado de cuatro semanas: es el promedio de las últimas cuatro contra el de las cuatro anteriores. Rehecho con sus propias semanas, el error medio de encadenarlas es de 0,76 puntos en LCG (71 semanas) y 0,39 en Econviews (18); con el promedio contra promedio, 0,06 y 0,05. La columna "ipceer" de las filas de cuatro semanas usa ahora esa cuenta y necesita ocho semanas propias (desde la 51 de 2026 en alimentos).
 
+**D-95 (24/12/2026). La carrera de métodos se calcula en GitHub.** No cambia el índice. Corrige D-21 y D-49.
+  - **Qué pasaba.** El tablero de GitHub tomaba la carrera del último `datos.json` de la HP15, que no la corre desde el 6/12/2026. La tabla de la pestaña INDEC quedó en ese día y no incorporó el INDEC de noviembre.
+  - **Otro problema.** La fila "Publicado" era solo SEPA con el método vigente, sin tiendas en línea, tarifas, alquileres ni modelos. Coincidía con lo publicado en alimentos, no en el nivel general.
+  - **Qué cambia.** `ipceer github` corre la carrera en cada cálculo completo, después del índice y en un proceso aparte. De la PC sale solo la prueba 2017-2018, que necesita los paneles de esos años. El registro de estimaciones (`pronosticos.csv`) se guarda en el release. Si la carrera falla, el tablero sale igual con la última de la PC y se abre un issue.
+  - **Filas.** "Publicado" es ahora el nivel general mensual del tablero, desde diciembre de 2026. La que se llamaba así pasa a "Solo SEPA, con el método vigente". Los dos ajustes experimentales (D-22) parten de esa.
+  - **Registro.** Se juntaron las estimaciones de la HP15, la corrida de la ThinkPad del 13/12 y los valores publicados cada día (`vintages.csv`). Los días en que no corrió la carrera quedan sin dato en los demás métodos: no se rehacen.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

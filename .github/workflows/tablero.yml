@@ -89,6 +89,8 @@ jobs:
           if grep -qx otras_fuentes_github.json <<<"$activos"; then bajar otras_fuentes_github.json resultados/otras_fuentes.json; fi
           # registro de lo publicado (primeros valores y revisiones)
           if grep -qx vintages.csv <<<"$activos"; then bajar vintages.csv resultados/vintages.csv; fi
+          # registro de lo que estimó cada método para cada mes (carrera de métodos, D-95)
+          if grep -qx pronosticos.csv <<<"$activos"; then bajar pronosticos.csv resultados/pronosticos.csv; fi
           mkdir -p data/web
           for n in $(grep -E '^web_20[0-9-]+\.parquet$' <<<"$activos"); do
             bajar "$n" "data/web/gh_${n#web_}"
@@ -110,6 +112,7 @@ jobs:
           cp sitio/index.html tablero_github.html
           cp resultados/datos.json datos_github.json
           cp resultados/vintages.csv vintages.csv 2>/dev/null && gh release upload "$TAG" vintages.csv --clobber || true
+          cp resultados/pronosticos.csv pronosticos.csv 2>/dev/null && gh release upload "$TAG" pronosticos.csv --clobber || true
           gh release upload "$TAG" tablero_github.html datos_github.json --clobber
           # el tablero que sirve Cloudflare (tablero.html) se reemplaza solo si la PC está atrasada:
           # si la PC ya calculó con los mismos días, su versión es la completa
@@ -135,6 +138,14 @@ jobs:
             echo "tablero.html reemplazado por el de GitHub"
           fi
           python -c "import json;d=json.load(open('datos_github.json',encoding='utf-8'));s=(d['series'].get('GBA',{}).get('01') or {}).get('semanal') or [];print('Última semana de alimentos GBA:',s[-1] if s else 'sin datos')"
+      - name: Avisar si falló la carrera de métodos
+        # D-95: no frena el tablero, pero se avisa (un issue por día, llega por correo)
+        if: hashFiles('resultados/carrera_fallo.txt') != ''
+        run: |
+          titulo="Falló la carrera de métodos ($(date -u +%F))"
+          echo "::warning::$titulo: $(cat resultados/carrera_fallo.txt)"
+          gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$titulo\" in:title" --json number -q '.[0].number' | grep -q . || \
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body "El tablero salió con la última carrera de la PC. Corrida: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Error: $(cat resultados/carrera_fallo.txt)"
       - name: Avisar si falló
         # crea un issue (llega por correo); lo anterior del release queda como estaba
         if: failure()

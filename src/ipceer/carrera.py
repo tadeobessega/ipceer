@@ -2,7 +2,8 @@
 acerca más al INDEC y decidir con evidencia.
 
 Reglas:
-  - La variante "base" es la publicada. Ninguna otra la reemplaza por estar acá.
+  - La fila "publicado" es el nivel general del tablero. "base" es solo SEPA con el método vigente: en
+    alimentos es el número publicado. Ninguna otra las reemplaza por estar acá.
   - Todas las variantes se calculan en cada corrida, también las descartadas.
   - Se comparan contra dos referencias del INDEC: el nivel general (lo que se quiere anticipar) y
     la "réplica" (los índices del INDEC de las mismas clases que mide la variante, con los mismos
@@ -33,7 +34,7 @@ FRESCOS = ("01.1.2", "01.1.3", "01.1.6", "01.1.7")
 
 # id, nombre, opciones de indice.calcular, ¿solo en el tramo actual? (necesita datos que antes no había)
 VARIANTES: list[tuple[str, str, dict, bool]] = [
-    ("base", "Publicado (método vigente en config.yaml)", {}, False),
+    ("base", "Solo SEPA, con el método vigente (en alimentos, el publicado)", {}, False),
     ("anterior", "Método hasta noviembre de 2026: Jevons encadenado de todos los artículos, sin estratos",
      {"estratificar": False, "populares": 0, "directo": False}, False),
     ("estratificado", "Jevons por variedad y promedio ponderado de variedades (D-12)",
@@ -57,8 +58,9 @@ VARIANTES: list[tuple[str, str, dict, bool]] = [
      "(Ciudad, Norte, Oeste y Sur) y autos (cuando haya dos meses de la guía)", {"web": True, "extra": "todo"}, True),
 ]
 NOMBRES = {v[0]: v[1] for v in VARIANTES} | {
-    "base_mas_sesgo": "Publicado más el sesgo medio de 2017-2018 (experimental)",
-    "calibrado": "Publicado calibrado por regresión con 2017-2018 (experimental)"}
+    "publicado": "Publicado: nivel general mensual del tablero",
+    "base_mas_sesgo": "Solo SEPA más el sesgo medio de 2017-2018 (experimental)",
+    "calibrado": "Solo SEPA calibrado por regresión con 2017-2018 (experimental)"}
 
 
 _CLAVES_METODO = ("precio", "ponderacion", "estratificar", "populares", "directo", "min_dias_mes", "min_productos_clase")
@@ -271,6 +273,47 @@ def historico(cfg: Config, solo: list[str] | None = None, forzar: bool = False) 
     return guardado
 
 
+def _historico_de_la_pc(cfg: Config) -> dict:
+    """D-95: la prueba 2017-2018 necesita los paneles de 2016-2018, que solo están en la PC. En GitHub
+    se toma la última que calculó la PC (resultados/carrera_pc.json, lo escribe `ipceer github`)."""
+    ruta = cfg.ruta("resultados") / "carrera_pc.json"
+    if not ruta.exists():
+        return {}
+    pc = json.loads(ruta.read_text(encoding="utf-8"))
+    hist = {k: dict(v) for k, v in (pc.get("carrera_historico") or {}).items()}
+    for v in (pc.get("carrera") or {}).get("variantes") or []:
+        h = hist.setdefault(v["id"], {})
+        h.setdefault("vs_general", v.get("historico_vs_general"))
+        h.setdefault("vs_replica", v.get("historico_vs_replica"))
+        h["alimentos"] = {reg: {"vs_indec": a.get("historico_vs_indec")} for reg, a in (v.get("alimentos") or {}).items()}
+        h["al_dia"] = bool(v.get("historico_al_dia"))
+    return hist
+
+
+def _publicado(cfg: Config) -> dict | None:
+    """D-95: el nivel general mensual que muestra el tablero, tal como lo dejó `ipceer calcular` (con
+    tarifas, alquiler y modelos). "base" es solo SEPA: sin esta fila la carrera no comparaba el número
+    publicado."""
+    ruta = cfg.ruta("resultados") / "indices_mensual.csv"
+    if not ruta.exists():
+        return None
+    ind = pl.read_csv(ruta, schema_overrides={"codigo": pl.Utf8}, infer_schema_length=None)
+    desde = cfg["indice"].get("nivel_general_desde_mes") or ""
+    tot = ind.filter(pl.col("nivel") == "total", pl.col("region") == indice.NACIONAL, pl.col("periodo") >= desde,
+                     pl.col("var_pct").is_not_null()).sort("periodo")
+    if tot.is_empty():
+        return None
+    meses = {p: (v, bool(par)) for p, v, par in tot.select("periodo", "var_pct", "parcial").iter_rows()}
+    ult = max(meses)
+    con = ind.filter(pl.col("nivel") == "clase", pl.col("periodo") == ult, pl.col("var_pct").is_not_null(),
+                     pl.col("region").is_in(REGIONES)).select("codigo", "region")
+    wr = ponderadores_region(cfg)
+    por_reg = dict(con.join(ponderadores_clase(cfg).select("codigo", "region", "ponderacion"), on=["codigo", "region"])
+                   .group_by("region").agg(pl.col("ponderacion").sum()).iter_rows())
+    return {"meses": meses, "codigos": sorted(set(con["codigo"].to_list())),
+            "cobertura": round(sum(wr[r] * por_reg.get(r, 0.0) for r in REGIONES) / sum(wr.values()), 2)}
+
+
 def _calibraciones(hist: dict) -> dict:
     """Dos ajustes experimentales de la variante publicada, estimados con 2017-2018 contra el nivel
     general del INDEC, y su error dejando afuera de a un mes (para no medirlos con los mismos datos
@@ -331,13 +374,35 @@ def _anotar(cfg: Config, filas: list[dict]) -> None:
     nuevo.sort("mes", "variante", "calculado").write_csv(ruta)
 
 
+def registro(cfg: Config, meses: list[str]) -> list[dict]:
+    """Las estimaciones anotadas de esos meses, para el tablero. El registro completo es el archivo."""
+    ruta = cfg.ruta("resultados") / "pronosticos.csv"
+    if not ruta.exists():
+        return []
+    return pl.read_csv(ruta, infer_schema_length=None).filter(pl.col("mes").is_in(meses)).to_dicts()
+
+
 def actual(cfg: Config) -> dict:
     """Todas las variantes en el tramo actual, comparadas con el INDEC (meses ya publicados), con las
     consultoras y con su propia prueba histórica."""
-    hist = historico(cfg) if _ruta_hist(cfg).exists() else {}
+    hist = historico(cfg) if _ruta_hist(cfg).exists() else _historico_de_la_pc(cfg)
     hoy = date.today().isoformat()
     variantes, anotar, todos_meses = [], [], set()
     general = {}
+    pub = _publicado(cfg)
+    if pub:
+        general, _ = referencias(cfg, [])
+        variantes.append({
+            "id": "publicado", "nombre": NOMBRES["publicado"], "cobertura_pct": pub["cobertura"],
+            "clases": len(pub["codigos"]), "codigos": pub["codigos"],
+            "meses": [{"mes": m, "var": round(v, 3), "parcial": par,
+                       "general": round(general[m], 3) if m in general else None, "replica": None}
+                      for m, (v, par) in sorted(pub["meses"].items())],
+            "actual_vs_general": puntuar({m: v for m, (v, par) in pub["meses"].items() if not par}, general),
+            "historico_al_dia": True})
+        todos_meses |= set(pub["meses"])
+        anotar += [{"calculado": hoy, "mes": m, "variante": "publicado", "var_pct": round(v, 4), "parcial": par,
+                    "cobertura_pct": pub["cobertura"]} for m, (v, par) in pub["meses"].items() if m not in general]
     for vid, nombre, opciones, _solo in VARIANTES:
         try:
             r = correr(cfg, opciones, None)
@@ -367,7 +432,7 @@ def actual(cfg: Config) -> dict:
                                                            ra.get(reg, {})),
                                 "historico_vs_indec": ((h.get("alimentos") or {}).get(reg) or {}).get("vs_indec")}
                           for reg in r["alimentos"]},
-            "historico_al_dia": bool(h) and h.get("firma") == _firma(opciones, cfg)})
+            "historico_al_dia": h["al_dia"] if "al_dia" in h else bool(h) and h.get("firma") == _firma(opciones, cfg)})
         anotar += [{"calculado": hoy, "mes": m, "variante": f"{vid}_alim_{'gba' if reg == 'GBA' else 'nac'}",
                     "var_pct": round(v, 4), "parcial": parcial.get(m, False), "cobertura_pct": None}
                    for reg in r["alimentos"] for m, v in r["alimentos"][reg].items()

@@ -31,6 +31,42 @@ def test_carrera_corre_todas_y_anota(cfg):
     assert pl.read_csv(cfg.ruta("resultados") / "pronosticos.csv").height == pron.height
 
 
+def test_carrera_en_github(cfg, monkeypatch):
+    """D-95: sin los paneles 2016-2018, la prueba histórica sale de la PC; la fila publicada es la del
+    tablero; el registro de la PC se continúa; y si la carrera falla, queda la última y un aviso."""
+    import json
+    import subprocess
+    from ipceer import cli
+    res = cfg.ruta("resultados")
+    for f in ("carrera_historico.json", "pronosticos.csv"):   # otras pruebas usan la misma carpeta
+        (res / f).unlink(missing_ok=True)
+    indice.guardar(indice.calcular(cfg, "mensual"), cfg, "mensual")
+    monkeypatch.setitem(cfg["indice"], "nivel_general_desde_mes", "2026-10")
+    base = {"carrera": {"variantes": [{"id": "base", "historico_vs_general": {"rmse": 0.7}, "historico_vs_replica": {"rmse": 0.6},
+                                       "alimentos": {"GBA": {"historico_vs_indec": {"rmse": 0.9}}}, "historico_al_dia": True}]},
+            "carrera_historico": {}, "pronosticos": [{"calculado": "2026-11-11", "mes": "2026-10", "variante": "base",
+                                                      "var_pct": 0.5, "parcial": True, "cobertura_pct": 30.0}]}
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: carrera.actual(cfg))
+    datos = {}
+    cli._carrera_en_github(cfg, base, datos)
+    v = {x["id"]: x for x in datos["carrera"]["variantes"]}
+    assert v["base"]["historico_vs_general"]["rmse"] == 0.7 and v["base"]["historico_al_dia"] is True
+    assert v["base"]["alimentos"]["GBA"]["historico_vs_indec"]["rmse"] == 0.9
+    ind = pl.read_csv(res / "indices_mensual.csv", schema_overrides={"codigo": pl.Utf8}, infer_schema_length=None)
+    pub = ind.filter(pl.col("nivel") == "total", pl.col("region") == "Nacional", pl.col("periodo") == "2026-10")["var_pct"][0]
+    assert v["publicado"]["meses"][-1]["mes"] == "2026-10" and abs(v["publicado"]["meses"][-1]["var"] - pub) < 0.001
+    dias = {p["calculado"] for p in datos["pronosticos"] if p["variante"] == "base" and p["mes"] == "2026-10"}
+    assert "2026-11-11" in dias and not (res / "carrera_fallo.txt").exists()
+
+    def falla(*a, **k):
+        raise subprocess.CalledProcessError(1, "carrera")
+    monkeypatch.setattr(subprocess, "run", falla)
+    datos = {}
+    cli._carrera_en_github(cfg, base, datos)
+    assert datos["carrera"] is base["carrera"] and json.loads((res / "carrera_pc.json").read_text(encoding="utf-8"))["carrera"]
+    assert (res / "carrera_fallo.txt").exists()
+
+
 def test_puntuar_y_calibraciones():
     p = carrera.puntuar({"2017-01": 1.0, "2017-02": 2.0}, {"2017-01": 1.5, "2017-02": 2.5})
     assert p["sesgo"] == -0.5 and p["rmse"] == 0.5 and p["n"] == 2

@@ -245,7 +245,13 @@ def _procesar_norma_caba(s, d, x, fecha, rubro, tarifas) -> str:
         if "0-3" not in c:
             return "cuadro no leído"
         if "mes" not in c:
-            return "sin mes de vigencia"
+            # D-97: los cuadros se publican en los últimos días hábiles del mes y rigen desde el 1 del siguiente.
+            # Ninguna otra fecha se supone: publicados en otro momento, quedan sin leer
+            dia, mm, aa = int(fecha[:2]), int(fecha[3:5]), int(fecha[6:])
+            if dia < 20:
+                return "sin mes de vigencia"
+            c["mes"] = f"{aa + (mm == 12)}-{mm % 12 + 1:02d}-01"
+            norma += " (vigencia por la fecha de publicación)"
         for sec in ("0-3", "3-6", "6-12", "12-27"):
             if sec in c:
                 con = COLECTIVO_CABA if sec == "0-3" else f"Colectivo líneas de la Ciudad: sección {sec} km con SUBE registrada"

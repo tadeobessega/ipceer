@@ -1173,6 +1173,21 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Filas.** "Publicado" es ahora el nivel general mensual del tablero, desde diciembre de 2026. La que se llamaba así pasa a "Solo SEPA, con el método vigente". Los dos ajustes experimentales (D-22) parten de esa.
   - **Registro.** Arranca de `config/pronosticos_inicial.csv`, que junta las estimaciones de la HP15, la corrida de la ThinkPad del 13/12 y los valores publicados cada día (`vintages.csv`) hasta el 24/12. Los días en que no corrió la carrera quedan sin dato en los demás métodos: no se rehacen.
 
+**D-96 (24/12/2026). Aportes con los pesos del índice.** Autorizado por Tadeo. No cambia ninguna variación publicada: cambia cómo se reparte entre rubros. Corrige D-85 y D-87.
+  - **Qué pasaba.** El índice ya usaba los pesos actualizados por precios (con el INDEC), pero la tabla de factores repartía con los pesos de 2016 por el nivel propio. Exageraba ropa y bebidas, achicaba restaurantes y salud, y la diferencia salía como "Rubros con dato mensual o modelo".
+  - **Qué cambia.** `indice.calcular` devuelve el peso y el aporte de cada clase, por región y país, y la tabla usa esos. La suma es la variación del nivel general.
+  - **Control.** Aplicando las dos fórmulas a los índices del INDEC de GBA (12 divisiones, diciembre de 2024 a noviembre de 2026), el error cuadrático baja de 0,028 a 0,003 puntos y el error relativo medio, de 11,5% a 1,0%.
+
+**D-97 (24/12/2026). Revisión de regulados.** Pedido de Tadeo. Cambia el índice desde diciembre de 2026: el mensual parcial baja de 1,78% a 1,60% en GBA y de 1,41% a 1,27% en el país; la semana 49, de 1,198% a 1,132% y de 0,931% a 0,895% (calculado con los mismos datos). Alimentos no cambia.
+  - **Transporte público (07.3).** Se medía con el colectivo de la Ciudad y el subte, y en diciembre solo con el subte: la resolución de los colectivos porteños se había leído pero se descartó porque el anexo no nombra el mes. Se suman los colectivos provinciales y nacionales y los trenes. Promedio simple de las tres jurisdicciones de colectivos (no hay un peso publicado que se pueda usar) y de subte y tren, con los pesos del INDEC para cada grupo (3,32 y 0,40). Contra el 07.3 de GBA, enero a noviembre de 2026: error medio de 1,77 a 1,26, error cuadrático de 2,20 a 1,64, correlación de 0,19 a 0,71. En esa prueba los trenes van sin aumento y la Provincia, con su regla de actualización (IPC más 2 puntos). En noviembre solo, el error sube (2,6% contra 4,4% del INDEC).
+  - **Prepagas (06.4).** Se usa el aumento que declara cada empresa a la Superintendencia, no la variación del precio de los planes. Contra el INDEC, agosto de 2025 a noviembre de 2026: error medio de 0,44 a 0,18 y sesgo de 0,29 a 0,04.
+  - **Agua (04.4) y combustibles (07.2.2).** Diciembre no tenía dato y quedaba con el promedio del resto. Agua: +1,55% informado por AySA. Combustibles: precio de la nafta súper de YPF en la Ciudad, solo hasta que Energía publique el mes, que lo reemplaza.
+  - **Categorías.** El transporte público entra con el código del grupo (07.3) y caía en el núcleo. Pasa a regulados.
+  - **Luz y gas (04.5): sin cambios, y es lo que peor se predice.** Entre abril y noviembre de 2026 el error cuadrático contra el INDEC es de 3,0 puntos. Se armaron facturas con y sin subsidio con los cuadros de Edenor, Edesur y Metrogas: la mejor de 12 combinaciones da 2,6, y usar el nivel general, 2,4. No alcanza para cambiar.
+  - **Tabaco (02.2): pendiente.** Massalin subió 7,1% el 12/12; falta confirmar la lista de BAT. En el mensual sigue sin dato propio.
+  - **Fuera de GBA.** Luz, gas, agua y transporte público siguen sin fuente propia.
+  - **Avisos.** La corrida de GitHub abre un issue desde el día 5 si falta la tarifa del mes de algún concepto.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

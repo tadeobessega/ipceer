@@ -307,8 +307,8 @@ def armar_datos(cfg: Config, mensual: pl.DataFrame | None, semanal: pl.DataFrame
 
 def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_sem: int = 12, n_mes: int = 6) -> dict:
     """D-85 y D-87: factores que explican cada variación del nivel general ("TOTAL") y de alimentos ("01").
-    Incidencia de cada clase (pp): peso en la canasta x nivel del período anterior x variación, sobre la
-    suma de pesos x niveles de las clases con datos (la fórmula del Laspeyres encadenado). De ahí salen
+    Incidencia de cada clase (pp): el aporte que calcula el índice (D-96), con los pesos de la canasta
+    actualizados por el nivel de precios, como en el Laspeyres encadenado. De ahí salen
     las aperturas: por división (o por clase en alimentos), por categoría del INDEC (núcleo, estacionales,
     regulados), por bienes y servicios, las clases que más empujaron para arriba y para abajo, y la
     difusión (qué parte de las clases subió). Lo que no explican las clases con precios propios va como
@@ -331,13 +331,20 @@ def incidencias(semanal: pl.DataFrame | None, mensual: pl.DataFrame | None, n_se
                 filtro = pl.col("nivel") == "clase"
                 if padre != "TOTAL":
                     filtro = filtro & pl.col("codigo").str.starts_with(padre + ".")
-                comp = (dr.filter(filtro).with_columns(pl.col("indice").shift(1).over("codigo").alias("_prev"))
-                        .filter(pl.col("var_pct").is_not_null(), pl.col("_prev").is_not_null())
-                        .with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w")).filter(pl.col("_w").is_not_null()))
+                exacto = "aporte" in dr.columns and dr["aporte"].is_not_null().any()
+                if exacto:  # D-96: pesos del propio cálculo del índice (canasta x nivel de precios actualizado con el INDEC)
+                    comp = (dr.filter(filtro, pl.col("aporte").is_not_null(), pl.col("peso") > 0)
+                            .with_columns(pl.coalesce("var_pct", 100 * pl.col("aporte") / pl.col("peso")).alias("var_pct"),
+                                          pl.col("peso").alias("_w")))
+                else:       # sin aportes calculados (series viejas): peso de la canasta x nivel propio
+                    comp = (dr.filter(filtro).with_columns(pl.col("indice").shift(1).over("codigo").alias("_prev"))
+                            .filter(pl.col("var_pct").is_not_null(), pl.col("_prev").is_not_null())
+                            .with_columns((pl.col("ponderacion") * pl.col("_prev")).alias("_w")).filter(pl.col("_w").is_not_null()))
                 if not comp.height:
                     continue
-                comp = comp.with_columns((pl.col("_w") / pl.col("_w").sum().over("periodo") * pl.col("var_pct")).alias("inc"),
-                                         (pl.col("_w") / pl.col("_w").sum().over("periodo")).alias("_p"))
+                wt = pl.col("_w").sum().over("periodo")
+                comp = comp.with_columns(((100 * pl.col("aporte") if exacto else pl.col("_w") * pl.col("var_pct")) / wt).alias("inc"),
+                                         (pl.col("_w") / wt).alias("_p"))
                 filas = []
                 for per in comp["periodo"].unique().sort().to_list()[-n:]:
                     g = comp.filter(pl.col("periodo") == per)

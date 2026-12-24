@@ -574,3 +574,26 @@ def test_comparacion_con_consultoras(cfg, monkeypatch):
         assert g["filas"][0]["k"] == "ipceer" and g["filas"][0]["error"] == 0 and g["hasta"] == "2026-11"
         assert sum(r["cerca"] for r in g["filas"]) == pytest.approx(g["n"], abs=0.05)
     assert all(r["ipceer"] == 0 and r["pierde"] == 0 for r in c["uno"])
+
+
+def test_transporte_por_modo_y_categoria():
+    """D-97: colectivos y riel se promedian por separado y se ponderan con el peso del INDEC."""
+    import math
+    from ipceer import externos
+    from ipceer.categorias import categoria
+    cfg = cargar_config(Path(__file__).resolve().parents[1])
+    i = externos.indice_regulados(cfg).filter(pl.col("codigo") == "07.3.2", pl.col("region") == "GBA", pl.col("periodo") == "2026-12")
+    col = (math.log(996.60 / 956.69) + math.log(1348.71 / 1276) + 0) / 3
+    t = externos.tarifas(cfg, solo_conceptos_manuales=True)
+    subte = t.filter(pl.col("concepto").str.starts_with("Subte"), pl.col("vigente_desde") == "2026-12-01").height
+    if not subte:   # sin lo leído de los boletines, el riel es solo el tren
+        assert abs(i["var_pct"][0] - (math.exp(3.32 * col / 3.72) - 1) * 100) < 1e-6
+    assert categoria("07.3") == "REG" and categoria("07.3.3") == "EST" and categoria("07.2.2") == "REG"
+
+
+def test_tarifas_que_faltan():
+    from datetime import date
+    from ipceer import externos
+    cfg = cargar_config(Path(__file__).resolve().parents[1])
+    assert any(c.startswith("Tren") for c in externos.tarifas_que_faltan(cfg, date(2027, 1, 6)))
+    assert externos.tarifas_que_faltan(cfg, date(2027, 1, 2)) == []

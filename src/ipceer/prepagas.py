@@ -212,11 +212,15 @@ def indice(cfg: Config) -> pl.DataFrame:
 
 
 def relativos_externos(cfg: Config) -> pl.DataFrame:
-    """Para la carrera de métodos: clase 06.4.1 en todas las regiones (mismo valor)."""
+    """Clase 06.4.1 en todas las regiones (mismo valor). D-97: el aumento que declara cada prepaga, ponderado
+    por cápitas; si un mes no trae el declarado, la variación del precio de los planes. Contra el INDEC
+    (agosto de 2025 a noviembre de 2026) el error medio baja de 0,44 a 0,18 puntos: el precio de los planes
+    también se mueve por cambios de composición."""
     from .config import REGIONES
     i = indice(cfg)
     if i.is_empty():
         return pl.DataFrame()
+    i = i.with_columns(pl.coalesce(pl.col("tasa_declarada_pct").cast(pl.Float64), "var_pct").alias("var_pct"))
     return pl.concat([i.select("periodo", pl.lit("06.4.1").alias("codigo"), pl.lit(r).alias("region"),
                                (1 + pl.col("var_pct") / 100).log().alias("logrel"), pl.lit("prepagas").alias("fuente"))
                       for r in REGIONES])

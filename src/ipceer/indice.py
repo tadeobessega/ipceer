@@ -485,6 +485,23 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
         .with_columns(pl.lit("categoria").alias("nivel")),
     ], how="diagonal")
 
+    # D-96: aporte de cada clase a la variación de su región y del país, con los mismos pesos que el eslabón
+    # (canasta x nivel de precios); la suma es la variación del nivel general
+    ap = (elem.filter(pl.col("logrel").is_not_null())
+          .with_columns((pl.col("ponderacion") * pl.col("_nivel_prev")).alias("_w"))
+          .with_columns(pl.col("_w").sum().over("periodo", "region").alias("_wt"),
+                        pl.col("region").replace_strict(w_region, return_dtype=pl.Float64).alias("_wr"))
+          .select("periodo", "region", "codigo", "_wt", "_wr", (100 * pl.col("_w") / pl.col("_wt")).alias("peso"),
+                  (100 * pl.col("_w") / pl.col("_wt") * (pl.col("logrel").exp() - 1)).alias("aporte")))
+    wt = ap.unique(["periodo", "region"]).with_columns((pl.col("_wt") * pl.col("_wr")).alias("_q")).with_columns(
+        (pl.col("_q") / pl.col("_q").sum().over("periodo")).alias("_q")).select("periodo", "region", "_q")
+    aportes = pl.concat([
+        ap.select("periodo", "region", "codigo", "peso", "aporte"),
+        ap.join(wt, on=["periodo", "region"]).group_by("periodo", "codigo").agg(
+            (pl.col("peso") * pl.col("_q")).sum().alias("peso"), (pl.col("aporte") * pl.col("_q")).sum().alias("aporte"))
+        .select("periodo", pl.lit(NACIONAL).alias("region"), "codigo", "peso", "aporte"),
+    ]) if ponderacion == "indec" else None   # con ponderadores fijos el nacional promedia índices, no eslabones
+
     eslabones = regional.select("periodo", "region", "nivel", "codigo", "_rel", "_w", "ponderacion", "n_productos")
     regional = regional.drop("_rel", "_w")
     if base:  # el agregado encadenado arranca en 100 al inicio del tramo: se lleva a 100 en el mes base
@@ -571,6 +588,9 @@ def calcular(cfg: Config, frecuencia: str = "mensual", ponderacion: str | None =
                 "ponderacion")
         .with_columns(pl.col("indice", "var_pct", "var_interanual_pct", "var_salto_pct").round(4))
     )
+    if aportes is not None:
+        todos = todos.join(aportes.with_columns(pl.lit("clase").alias("nivel"), pl.col("peso", "aporte").round(6)),
+                           on=["periodo", "region", "nivel", "codigo"], how="left")
 
     ult = elem.filter(pl.col("periodo") == periodos[-1])
     cob = ult.group_by("region").agg(pl.col("ponderacion").sum().alias("ponderacion_cubierta_pct")).with_columns(

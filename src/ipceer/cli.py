@@ -584,6 +584,15 @@ def cmd_github(cfg, args):
         if k in base:
             datos[k] = base[k]
     _carrera_en_github(cfg, base, datos)
+    try:  # D-97: tarifas del mes sin cargar
+        from . import externos
+        faltan = externos.tarifas_que_faltan(cfg)
+        aviso = cfg.ruta("resultados") / "tarifas_faltan.txt"
+        aviso.unlink(missing_ok=True)
+        if faltan:
+            aviso.write_text("\n".join(faltan), encoding="utf-8")
+    except Exception as e:
+        log.warning("Tarifas que faltan: %s", e)
     for k, v in base.items():
         if k not in datos or datos[k] in (None, {}, []):
             datos[k] = v

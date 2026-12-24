@@ -266,6 +266,11 @@ def relativos(cfg: Config, frecuencia: str, fuentes: tuple[str, ...] = FUENTES) 
     if not partes:
         return _vacio()
     out = pl.concat(partes)
+    # D-97: el precio de YPF cargado en tarifas.csv vale solo en los períodos y regiones sin otra fuente de
+    # combustibles; cuando Energía publica, lo reemplaza
+    ypf = (pl.col("codigo") == "07.2.2") & (pl.col("fuente") == "tarifas")
+    otras = out.filter(pl.col("codigo") == "07.2.2", ~ypf).select("periodo", "region").unique()
+    out = pl.concat([out.filter(~ypf), out.filter(ypf).join(otras, on=["periodo", "region"], how="anti")])
     log.info("Servicios en el índice (%s): %s", frecuencia,
              dict(out.group_by("fuente").agg(pl.col("periodo").max()).iter_rows()))
     return out

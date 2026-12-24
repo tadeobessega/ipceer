@@ -146,6 +146,14 @@ jobs:
           echo "::warning::$titulo: $(cat resultados/carrera_fallo.txt)"
           gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$titulo\" in:title" --json number -q '.[0].number' | grep -q . || \
             gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body "El tablero salió con la última carrera de la PC. Corrida: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Error: $(cat resultados/carrera_fallo.txt)"
+      - name: Avisar si faltan tarifas del mes
+        # D-97: un issue por mes con los conceptos sin cargar
+        if: hashFiles('resultados/tarifas_faltan.txt') != ''
+        run: |
+          titulo="Faltan tarifas de $(date -u +%Y-%m)"
+          echo "::warning::$titulo: $(tr '\n' ';' < resultados/tarifas_faltan.txt)"
+          gh issue list -R "$GITHUB_REPOSITORY" --state all --search "\"$titulo\" in:title" --json number -q '.[0].number' | grep -q . || \
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$titulo" --body "$(printf 'Cargar en config/regulados/tarifas.csv:\n\n%s' "$(sed 's/^/- /' resultados/tarifas_faltan.txt)")"
       - name: Avisar si falló
         # crea un issue (llega por correo); lo anterior del release queda como estaba
         if: failure()

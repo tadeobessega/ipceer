@@ -108,6 +108,11 @@ def precio_mensual(t: pl.DataFrame) -> pl.DataFrame:
     return pl.DataFrame(filas, infer_schema_length=None) if filas else pl.DataFrame()
 
 
+# peso en el IPC de GBA (INDEC): transporte automotor 3,32 y, por diferencia con el grupo 07.3 (4,02), sin
+# aéreo (0,26) ni otros (0,04), subte y tren 0,40
+PESO_MODO = {"colectivo": 3.32, "riel": 0.40, "": 1.0}
+
+
 def indice_regulados(cfg: Config, todos_los_conceptos: bool = False) -> pl.DataFrame | None:
     """Índice mensual por clase y región (formato de indices_mensual.csv). La variación de un mes
     existe solo si el mes y el anterior tienen precio; si no, ese mes queda sin dato.
@@ -128,7 +133,16 @@ def indice_regulados(cfg: Config, todos_los_conceptos: bool = False) -> pl.DataF
     consecutivo = pl.Series([m0 is not None and _meses(date.fromisoformat(m0 + "-01"), date.fromisoformat(m + "-01"))[1:] == [m]
                              for m0, m in rel.select("mes0", "mes").iter_rows()])
     rel = rel.with_columns(pl.when(consecutivo).then((pl.col("precio") / pl.col("p0")).log()).otherwise(None).alias("lr"))
-    g = rel.group_by("codigo", "region", "mes").agg(pl.col("lr").mean().alias("lr"), pl.len().alias("n"))
+    # D-97: en transporte público, promedio simple de los colectivos (Ciudad, Provincia y Nación) y promedio
+    # simple de subte y tren, ponderados por el peso de cada grupo en el IPC de GBA. El resto, promedio simple.
+    rel = rel.with_columns(pl.when(pl.col("concepto").str.contains("^Colectivo")).then(pl.lit("colectivo"))
+                           .when(pl.col("concepto").str.contains("^(Subte|Tren)")).then(pl.lit("riel"))
+                           .otherwise(pl.lit("")).alias("modo"))
+    g = (rel.group_by("codigo", "region", "mes", "modo").agg(pl.col("lr").mean().alias("lr"), pl.len().alias("n"))
+         .with_columns(pl.when(pl.col("lr").is_not_null()).then(pl.col("modo").replace_strict(PESO_MODO, default=1.0)).alias("pm"))
+         .group_by("codigo", "region", "mes").agg(
+             pl.when(pl.col("pm").sum() > 0).then((pl.col("lr") * pl.col("pm")).sum() / pl.col("pm").sum()).alias("lr"),
+             pl.col("n").sum()))
     filas = []
     for (codigo, region), s in g.sort("mes").group_by(["codigo", "region"], maintain_order=True):
         nivel, tramo = 100.0, -1
@@ -162,6 +176,23 @@ def indice_regulados(cfg: Config, todos_los_conceptos: bool = False) -> pl.DataF
         pl.lit(None, dtype=pl.Float64).alias("var_interanual_pct"), pl.lit(False).alias("parcial"),
         pl.lit(False).alias("salto"), pl.col("periodo").shift(1).over("codigo", "region").alias("periodo_anterior"),
         pl.lit(None, dtype=pl.Float64).alias("var_salto_pct"), pl.col("tramo").cast(pl.Int32))
+
+
+def tarifas_que_faltan(cfg: Config, hoy: date | None = None) -> list[str]:
+    """D-97: conceptos del índice de regulados con tarifa el mes pasado y sin tarifa este mes. Un concepto
+    que falta sale del promedio sin que se note (en diciembre de 2026 faltaron los colectivos), así que
+    desde el día 5 la corrida de GitHub lo avisa."""
+    hoy = hoy or date.today()
+    t = tarifas(cfg, solo_conceptos_manuales=True)
+    if t.is_empty() or hoy.day < 5:
+        return []
+    mes = hoy.strftime("%Y-%m")
+    ant = (hoy.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    tiene = {}
+    for c, a, b in t.select("concepto", "vigente_desde", "vigente_hasta").iter_rows():
+        for m in _meses(date.fromisoformat(a), date.fromisoformat(b)):
+            tiene.setdefault(m, set()).add(c)
+    return sorted(tiene.get(ant, set()) - tiene.get(mes, set()))
 
 
 def datos_regulados(cfg: Config) -> dict:

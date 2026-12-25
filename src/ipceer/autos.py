@@ -14,8 +14,8 @@ los usados en miles de pesos; el 0 km en dólares (la guía lo aclara al pie, "A
 esos valores vienen con coma de miles), guardado en `moneda`. En la guía de noviembre de 2026: 18.038
 valores, 70 marcas, 783 precios de 0 km.
 
-La tabla queda guardada para medir 07.1.1 (compra de vehículos); todavía no entra al índice: antes
-hay que comparar contra el INDEC (regla de la metodología).
+La tabla queda guardada para medir 07.1.1 (compra de vehículos); entra al índice desde diciembre de 2026
+(D-60), sin prueba contra el INDEC todavía: se hace con el IPC de diciembre (D-99, docs/EN_REVISION.md).
 """
 from __future__ import annotations
 

@@ -56,3 +56,5 @@ Para armar los paneles de cero: `python procesar_historico.py dias <proy>` (usa 
 
 - `tiendas_y_diarios.py`: suma al mensual las clases de las tiendas en línea (contra el mes anterior, porque no tienen octubre) y toma los diarios a precio regular.
 - `luz_con_subsidio.py`: lee las tarifas con y sin subsidio de los anexos de Edenor y Edesur, para rehacer la factura de luz.
+- `frescos_componentes.py` y `frescos_informe.py` (D-98): cada pieza de Frescos por separado, con mitades, consultoras y diciembre. Se corren desde una carpeta de trabajo con `proy/` (la de arriba), `dic/` (los mismos subdirectorios, con los paneles mensuales y semanales de octubre a diciembre de 2026, solo alimentos de GBA), `salidas/` (`variantes_mensual.parquet`, `alimentos_gba.csv` de `comparar.py`, y `dic_mensual.parquet` y `dic_semanal.parquet`, de `variantes.py` sobre `dic`) y `publicado/datos_github.json` del release. Resultado: `frescos_mes_a_mes.csv`.
+- `alquileres_vs_indec.py` (D-99): ICL y Zonaprop contra el 04.1.1.

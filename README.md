@@ -10,7 +10,7 @@ Produce:
 
 No es un IPC completo: no cubre servicios, tarifas, alquileres ni bienes que no se venden en supermercados. Ver la pestaña *Metodología* del tablero o `METODOLOGIA.md`.
 
-> Operación, redundancia y traspaso: `docs/OPERACION.md`.
+> Operación, redundancia y traspaso: `docs/OPERACION.md`. Qué está en revisión y qué hacer cuando sale el INDEC: `docs/EN_REVISION.md`.
 
 ## Cómo funciona
 

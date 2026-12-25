@@ -1188,6 +1188,44 @@ Ajuste a D-85: la incidencia de cada división en el nivel general es la suma de
   - **Fuera de GBA.** Luz, gas, agua y transporte público siguen sin fuente propia.
   - **Avisos.** La corrida de GitHub abre un issue desde el día 5 si falta la tarifa del mes de algún concepto.
 
+**D-98 (25/12/2026). Frescos por componente: en revisión.** No cambia el índice. Decisión de Tadeo: esperar al INDEC de diciembre, que sale el 14/1/2027. Completa D-92. Alimentos GBA, 23 meses. Las piezas se eligieron con septiembre de 2024 a agosto de 2025, por el error de cada una contra su propia clase del INDEC, y se probaron con septiembre de 2025 a noviembre de 2026.
+
+| | Error medio | Sesgo | RMSE | MAPE | MAPE sin nov-26 | Signo | RMSE 1ª mitad | RMSE 2ª mitad |
+|---|---|---|---|---|---|---|---|---|
+| Vigente | 1,10 | −0,11 | 1,56 | 90% | 67% | 16/23 | 1,83 | 1,21 |
+| Carnes por kilo | 1,01 | −0,04 | 1,40 | 92% | 67% | 14/23 | 1,59 | 1,16 |
+| **Frescos SEPA** | 0,85 | −0,15 | 1,15 | 62% | 50% | 17/23 | 1,23 | 1,05 |
+| Frescos | 0,86 | −0,11 | 1,13 | 56% | 52% | 18/23 | 1,27 | 0,95 |
+| Mediana de EcoGo, LCG y Econviews | 0,72 | 0,13 | 1,04 | 57% | 36% | 19/23 | 1,19 | 0,84 |
+
+  - **Método de Frescos SEPA (la candidata).** Los envasados no cambian.
+    - *Carnes (01.1.2) y frutas (01.1.6):* en papa, hortalizas, fruta, carne vacuna, pollo y cerdo entran solo los artículos vendidos por kilo con código interno de la cadena. A esos artículos no se les pide estar en tres cadenas, porque el código es propio de cada una.
+    - *Verduras (01.1.7):* papa, tomate redondo, cebolla, zapallo anco, lechuga y batata. Para cada especie, media geométrica de los relativos por cadena, con precio con promoción, y después el promedio simple de las cadenas. Las especies se ponderan por su gasto: kilos por habitante por el precio promedio del INDEC del mes anterior. Si las especies con dato no llegan al 70% del gasto, el mes queda sin dato.
+    - No usa coeficientes estimados.
+  - **Frescos** es lo mismo, con el promedio de SEPA y el traspaso mayorista en verduras. No se propone: con el traspaso estimado solo con meses anteriores, el RMSE pasa de 1,08 a 1,13, y en la primera mitad hay 5 meses para evaluarlo.
+  - **Carnes por kilo** sola no se propone: mejora poco y empeora el signo.
+  - **Advertencias.** La mejora no es concluyente (valor p de 0,10 en Frescos SEPA y 0,06 en Frescos). En la segunda mitad, sin enero de 2026, Frescos SEPA pierde contra el vigente. En octubre de 2026 dio 4,3% contra 1,9% del INDEC.
+  - **Diciembre, con SEPA hasta el 23/12:** vigente 1,46%; Frescos SEPA −1,33%. Si el INDEC da más de 0,1%, acierta mejor el vigente; si da menos, Frescos SEPA. El umbral es el punto medio y se recalcula con el mes cerrado. Un mes solo no decide: se vuelven a mirar los 24.
+  - **Límites.** El panel histórico es solo de GBA, así que no se sabe cuánto mejora el país. El semanal no está listo: con Frescos SEPA la proyección da −1,87%, más abajo que su propio mensual.
+  - Programas `frescos_componentes.py` y `frescos_informe.py`, y los 23 meses en `frescos_mes_a_mes.csv`, en `docs/diagnosticos/2026-12/`.
+
+**D-99 (25/12/2026). Autos, alquileres, tiendas y variante "todo" con el INDEC de noviembre.** No cambia el índice. Es la prueba pendiente de D-45, D-53 y D-56, con recordatorio para el 11/12/2026 que venció sin resultado.
+  - **Autos (07.1.1): no se puede probar con noviembre.** La primera guía de la CCA es la de noviembre, así que la primera variación es la de diciembre: −2,2%, solo usados. Ya entra al índice de diciembre por D-60, sin prueba contra el INDEC, y resta 0,08 puntos al mensual de GBA. El INDEC dio 0,1% en 07.1 en noviembre. Se prueba el 14/1/2027.
+  - **Alquiler (04.1.1, GBA): queda el ICL de 6 meses con uno de rezago (D-64).**
+
+| Contra el 04.1.1 del INDEC | Error medio, 23 meses | RMSE, 23 meses | Error medio, últimos 12 | RMSE, últimos 12 | Noviembre (INDEC 1,91) |
+|---|---|---|---|---|---|
+| ICL 6 meses, rezago 1 (vigente) | 0,89 | 1,26 | 0,70 | 0,84 | 2,62 |
+| ICL del mes anterior | 1,14 | 1,73 | 0,49 | 0,67 | 1,96 |
+| ICL del mes | 1,29 | 1,73 | 0,65 | 0,75 | 1,78 |
+| Repetir el dato anterior del INDEC | 1,01 | 1,40 | 0,60 | 0,74 | 2,43 |
+
+El vigente gana en el período largo y pierde en el reciente, así que no alcanza para cambiarlo. Se vuelve a medir todos los meses.
+  - **Zonaprop: no se adopta.** En los 5 meses con dato (junio a octubre de 2026) el error medio es de 1,45 puntos con la Ciudad y 1,56 con las zonas que tienen dato, contra 0,79 del vigente. Siempre queda abajo: mide avisos nuevos y no contratos en curso.
+  - **Ropa (03) y medicamentos (06.1): sin variación mensual de noviembre.** El relevamiento empezó el 11/11. La primera es la de diciembre.
+  - **Variante "todo", nivel general del país en noviembre:** 0,97%, contra 0,98% de "completo", 1,52% del INDEC y 1,7% de EcoGo. No mejora.
+  - **Seguimiento.** Todo lo que espera un dato, con su criterio y su fecha, está en `docs/EN_REVISION.md`. Programa: `docs/diagnosticos/2026-12/alquileres_vs_indec.py`.
+
 ## 9. Limitaciones
 
 - Solo grandes cadenas; sin comercios tradicionales (sección 4.2, hallazgo 4).

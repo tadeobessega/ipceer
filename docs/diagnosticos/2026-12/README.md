@@ -51,3 +51,8 @@ El panel mensual de alimentos de GBA ya armado y las variantes calculadas están
 2. `python comparar.py --proy <proy> --variantes variantes_mensual.parquet` escribe `resumen.csv`, `alimentos_gba.csv` y `clases_gba.csv`.
 
 Para armar los paneles de cero: `python procesar_historico.py dias <proy>` (usa los archivos de `Documents\SEPA\historico` si ya están en la PC; si no, los baja) y después `python procesar_historico.py periodos <proy>`.
+
+## Propuestas del 25/12/2026 (sin aplicar)
+
+- `tiendas_y_diarios.py`: suma al mensual las clases de las tiendas en línea (contra el mes anterior, porque no tienen octubre) y toma los diarios a precio regular.
+- `luz_con_subsidio.py`: lee las tarifas con y sin subsidio de los anexos de Edenor y Edesur, para rehacer la factura de luz.

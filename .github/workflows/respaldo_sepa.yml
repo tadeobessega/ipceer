@@ -7,6 +7,9 @@ on:
     - cron: "47 7 * * *"    # 04:47 en Argentina (antes de la corrida de las 06:00 de la PC; D-33)
     - cron: "17 11 * * *"   # 08:17 en Argentina
     - cron: "17 23 * * *"   # 20:17
+    # Reintento cada hora: el portal le da 403 a GitHub casi siempre, pero a veces responde
+    # (el 28/12 bajó 5 días). Si no hay nada nuevo, la corrida termina en un par de minutos.
+    - cron: "41 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -82,7 +85,9 @@ jobs:
           fi
           if [ -n "$titulo" ]; then
             abierto=$(gh issue list --state open --search "\"$titulo\" in:title" --json number -q '.[0].number')
-            if [ -z "$abierto" ]; then gh issue create --title "$titulo" --body "$cuerpo"; else gh issue comment "$abierto" --body "$cuerpo"; fi
+            # los reintentos de cada hora no comentan: solo las corridas de los horarios fijos y las manuales
+            fijo=$([ "${{ github.event_name }}" != "schedule" ] || [ "${{ github.event.schedule }}" != "41 * * * *" ] && echo 1)
+            if [ -z "$abierto" ]; then gh issue create --title "$titulo" --body "$cuerpo"; elif [ -n "$fijo" ]; then gh issue comment "$abierto" --body "$cuerpo"; fi
           else
             # todo bien: cierra los avisos abiertos
             for n in $(gh issue list --state open --search "in:title IPCEER: la PC no actualiza" --json number -q '.[].number'); do gh issue close "$n" -c "Resuelto: la PC volvió a actualizar."; done

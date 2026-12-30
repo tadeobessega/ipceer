@@ -1236,3 +1236,5 @@ El vigente gana en el período largo y pierde en el reciente, así que no alcanz
 - Clasificación por reglas, con errores conocidos en frescos (D-07).
 - El método se eligió con la prueba de 2017-2018. Contra los 23 meses de 2024 a 2026 (D-92) los envasados se
   miden bien y los frescos no: el índice de alimentos casi no acompaña los movimientos mensuales del INDEC.
+
+- **D-100 (30/12/2026). Respaldo de SEPA cada hora.** El portal de SEPA le da 403 a GitHub casi siempre, pero no siempre: el 28/12 respondió y el respaldo bajó 5 días seguidos con las dos PC apagadas. Para aprovechar esas ventanas, `respaldo_sepa.yml` suma un intento cada hora (minuto 41) a los tres horarios fijos. Cuando el portal responde, baja todos los días que falten de los 7 que guarda. Los intentos de cada hora no comentan en el issue de aviso, para no llenarlo: solo lo hacen los horarios fijos y las corridas manuales. No se usan intermediarios para saltear el bloqueo del portal. La garantía sigue siendo que una PC en Argentina se prenda dentro de los 7 días.

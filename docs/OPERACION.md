@@ -125,3 +125,14 @@ otros ya están haciendo el trabajo, no hace falta "pasarle la posta".
 - 2026-12-24: la carrera de métodos la calcula GitHub en cada corrida completa de `tablero.yml` (D-95), no en `solo_sitio`. El registro `pronosticos.csv` vive en el release. Si falla, el tablero sale con la última carrera de la PC y se abre el issue "Falló la carrera de métodos".
 - 2026-12-24: regulados (D-97). Cada mes hay que cargar en `config/regulados/tarifas.csv` colectivos provinciales y nacionales, trenes, el K de AySA y el precio de YPF. Si falta algo, desde el día 5 se abre el issue "Faltan tarifas de AAAA-MM".
 - 2026-12-25: lo que está en revisión se lleva en `docs/EN_REVISION.md`, con los pasos para corregir contra el INDEC cada vez que publica. Próximo dato: 14/1/2027.
+
+
+## Rescate de SEPA desde otra computadora
+
+Si las dos PC están apagadas y el portal le da 403 a GitHub, cualquier computadora con Windows en Argentina puede bajar los días que falten y subirlos al release, sin instalar el IPCEER. En PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/tadeobessega/ipceer/main/scripts/rescatar_sepa.ps1 | iex
+```
+
+Para subir necesita la CLI de GitHub con sesión iniciada (`winget install GitHub.cli` y `gh auth login`); sin ella deja los zips en `Descargas\sepa_rescate` para subirlos a mano al release.

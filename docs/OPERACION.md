@@ -127,9 +127,9 @@ otros ya están haciendo el trabajo, no hace falta "pasarle la posta".
 - 2026-12-25: lo que está en revisión se lleva en `docs/EN_REVISION.md`, con los pasos para corregir contra el INDEC cada vez que publica. Próximo dato: 14/1/2027.
 
 
-## Rescate de SEPA desde otra computadora
+## Rescate de SEPA y del surtidor desde otra computadora
 
-Si las dos PC están apagadas y el portal le da 403 a GitHub, cualquier computadora con Windows en Argentina puede bajar los días que falten y subirlos al release, sin instalar el IPCEER. En PowerShell:
+Si las dos PC están apagadas y el portal le da 403 a GitHub, cualquier computadora con Windows en Argentina puede bajar los días de SEPA que falten y subirlos al release, y guardar la foto del día de "Precios en surtidor" de Energía en `datos-base/combustibles/surtidor` (ese dataset solo tiene los precios vigentes: el día que nadie lo baja se pierde). No instala el IPCEER. Lo que la PC calcula con su base completa (índice mensual de combustibles 07.2.2 y las partes de `DE_LA_PC`) no se rescata así: queda congelado hasta que vuelva una PC. En PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/tadeobessega/ipceer/main/scripts/rescatar_sepa.ps1 | iex
